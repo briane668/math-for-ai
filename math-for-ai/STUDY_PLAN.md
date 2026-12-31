@@ -21,7 +21,7 @@
 | W03 | 線性變換、線性獨立、基底、Rank | 旋轉、縮放、剪切 | 解釋矩陣如何改變空間，辨別線性相依 |
 | W04 | 特徵值、特徵向量、SVD 入門 | 特徵方向、降維 | 說明特徵向量與 SVD 的直覺及用途 |
 
-現成教材：[什麼是向量（入門）](lessons/01-vectors/what-is-a-vector.html)、[內積與 cosine](lessons/01-vectors/viz.html)、[矩陣](lessons/02-matrix/viz.html)（教材已存在，但不代表學習者已完成）。
+現成教材：[什麼是向量（入門）](lessons/01-vectors/what-is-a-vector.html)、[內積與 cosine](lessons/01-vectors/viz.html)、[為什麼要寫成矩陣（入門）](lessons/02-matrix/why-matrix.html)、[矩陣與空間變換](lessons/02-matrix/viz.html)（教材已存在，但不代表學習者已完成）。
 
 ## 05–08｜微積分與機率統計
 

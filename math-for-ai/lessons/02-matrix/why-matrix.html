@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>為什麼要寫成矩陣</title>
+<meta name="claude:search" content="給初學者的矩陣互動課（繁體中文）。用飲料店收據猜單價，看聯立方程式一步步變成矩陣，再用房價、成績配分和像素圖片理解矩陣乘法，最後有小測驗。Interactive intro to matrices and linear systems.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@700;900&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+:root{color-scheme:light;--bg:#f2f4f7;--surface:#fff;--ink:#18212c;--muted:#5a6676;--line:#cfd7e1;--a:#2563c9;--b:#c44d17;--good:#1a7a4f;--c:#7446b0;
+--land:#dfeadb;--road:#fbfcf8;--tree:#8fb98a;--water:#b9d9ee;--cat:#f0a04b;--paper:#e6ecf5}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#11151b;--surface:#181e26;--ink:#e3e8ef;--muted:#a0acbb;--line:#36414f;--a:#6fa3ff;--b:#ff8a52;--good:#4cc78f;--c:#bb9cff;--land:#1e2c27;--road:#2b3a35;--tree:#3d6a4c;--water:#1f4259;--cat:#f0a04b;--paper:#1b2430}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#11151b;--surface:#181e26;--ink:#e3e8ef;--muted:#a0acbb;--line:#36414f;--a:#6fa3ff;--b:#ff8a52;--good:#4cc78f;--c:#bb9cff;--land:#1e2c27;--road:#2b3a35;--tree:#3d6a4c;--water:#1f4259;--cat:#f0a04b;--paper:#1b2430}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.75 "Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;overflow-x:clip}
+section,header{padding:44px 20px}
+section:nth-of-type(even){background:var(--paper)}
+.in{max-width:1120px;margin:auto}
+h1,h2{font-family:"Noto Serif TC","Songti TC",serif;line-height:1.25;margin:0 0 12px;text-wrap:balance}
+h1{font-weight:900;font-size:clamp(34px,5vw,50px)}h2{font-size:clamp(25px,3.4vw,33px)}
+p{margin:0 0 14px;max-width:36em}
+@media(max-width:760px){.lab{grid-template-columns:minmax(0,1fr);gap:18px}section,header{padding:32px 16px}}
+.num,.calc{font-family:"IBM Plex Mono",ui-monospace,Consolas,monospace;font-variant-numeric:tabular-nums}
+.num{font-size:42px;font-weight:500;line-height:1.3;margin:0 0 6px}
+.calc{font-size:15px;line-height:1.9;margin:0 0 14px;overflow-wrap:anywhere}
+.x{color:var(--a)}.y{color:var(--b)}.ok{color:var(--good);font-weight:700}
+button{font:inherit;font-size:16px;min-height:44px;min-width:44px;padding:6px 16px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink);cursor:pointer}
+button:hover{border-color:var(--a)}button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(--a);outline-offset:2px}
+button.go,button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.row{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 14px}
+label{display:block;margin-bottom:10px}input[type=range]{width:100%;height:32px;accent-color:var(--a);display:block}
+.note{color:var(--muted);font-size:15px}
+.q{border-top:1px solid var(--line);padding:18px 0}.q p{margin-bottom:10px}
+.three{padding-left:1.3em;margin:0 0 24px}.three li{margin-bottom:8px}
+a{color:var(--a)}
+
+.lab{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:32px;align-items:center;margin-top:22px}
+@media(max-width:760px){.lab{grid-template-columns:minmax(0,1fr);gap:20px}.bills{gap:8px;padding:16px 8px}.bill{padding-inline:6px}}
+.z{color:var(--c)}
+.bills{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;background:var(--land);border-radius:12px;padding:22px 16px;align-items:start}
+.bill{background:#fffdf6;color:#18212c;padding:14px 10px 20px;text-align:center;clip-path:polygon(0 0,100% 0,100% calc(100% - 8px),92% 100%,84% calc(100% - 8px),76% 100%,68% calc(100% - 8px),60% 100%,52% calc(100% - 8px),44% 100%,36% calc(100% - 8px),28% 100%,20% calc(100% - 8px),12% 100%,0 calc(100% - 8px))}
+.bill button{display:flex;align-items:center;justify-content:center;gap:4px;width:100%;padding:3px;margin-bottom:6px;background:#f1eee2;color:#18212c;border-color:#d8d2bd;font:500 18px "IBM Plex Mono",monospace}
+.bill svg,.price svg{width:28px;height:36px;flex:none}.bill b{display:block;font:500 24px/1.3 "IBM Plex Mono",monospace;border-top:2px dashed #a9a28b;padding-top:8px}
+.bill small{display:block;font-size:14px;line-height:1.5}.bill .ok{color:#1a7a4f}.bill .no{color:#a83f10}
+.price{display:grid;grid-template-columns:auto minmax(0,1fr) 3.4em;align-items:center;gap:10px;margin:0 0 6px}.price output{font:500 20px "IBM Plex Mono",monospace;text-align:right}
+.msg{min-height:3.5em;margin-top:12px}
+.board{background:var(--surface);border-radius:12px;padding:26px 14px;font:500 clamp(15px,4.2vw,26px)/1.5 "IBM Plex Mono","Noto Sans TC",monospace;font-variant-numeric:tabular-nums;display:flex;justify-content:center;align-items:center;gap:.5em;min-height:210px;flex-wrap:nowrap}
+.eq{display:grid;grid-template-columns:repeat(9,auto);gap:.3em .35em;align-items:center}.eq .n{text-align:right}.eq .t{text-align:right}
+.eq.words{font-size:clamp(12px,3.5vw,21px)}.eq .gone{opacity:.18}.eq .hd{text-align:right;font-weight:700}
+.m{display:inline-grid;gap:.15em .7em;padding:.2em .5em;position:relative;text-align:right}
+.m::before,.m::after{content:"";position:absolute;top:0;bottom:0;width:.35em;border:2px solid var(--ink)}.m::before{left:0;border-right:0}.m::after{right:0;border-left:0}
+.m>*{border-radius:4px;padding:0 .2em}.m .on{background:var(--ink);color:var(--bg)}
+.m button{font:inherit;min-height:44px;min-width:44px;padding:0 .3em}.m button.on{background:var(--good);color:var(--bg);border-color:var(--good)}
+.houses{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;background:var(--water);border-radius:12px;padding:18px 12px 0;overflow:hidden}
+.houses svg{display:block;width:100%}.houses figure{margin:0;text-align:center}.houses figcaption{background:var(--land);margin:0 -12px;padding:8px 6px 14px;font-size:14px;line-height:1.55}
+.houses figcaption b{display:block;font:500 18px "IBM Plex Mono",monospace}
+.pix{display:grid;grid-template-columns:repeat(8,1fr);aspect-ratio:1;border-radius:8px;overflow:hidden;touch-action:none;max-width:480px;user-select:none;-webkit-user-select:none}
+.pix button{all:unset;box-sizing:border-box;cursor:pointer;display:grid;place-items:center;font:500 clamp(12px,3.4vw,17px) "IBM Plex Mono",monospace}.pix button:focus-visible{outline:3px solid var(--a);outline-offset:-3px}
+.cap{font-size:15px;color:var(--muted);margin:10px 0 0}
+</style>
+</head>
+<body>
+<header><div class="in">
+  <h1>為什麼要把東西寫成矩陣？</h1>
+  <p>先別管矩陣。飲料店忘了貼價目表，你手上只有三張收據。拉動三個單價，讓每張收據的總價都對上。</p>
+  <div class="lab">
+    <div class="bills" id="bills"></div>
+    <div><div id="prices"></div><p class="msg" id="gm" aria-live="polite"></p><div class="row"><button id="ans">看答案</button><button id="again">換一組收據</button></div><p class="note">點收據上的飲料可以多加一杯，超過 4 杯會回到 0。</p></div>
+  </div>
+</div></header>
+
+<section><div class="in">
+  <h2>你剛剛解的，就是三元一次聯立方程式</h2>
+  <p>三張收據可以換四種寫法。按順序點下去，看哪些字被省掉，內容其實從頭到尾都一樣。</p>
+  <div class="row" id="steps"></div>
+  <div class="board" id="board"></div>
+  <p class="msg" id="bm" aria-live="polite"></p>
+</div></section>
+
+<section><div class="in">
+  <h2>房價也是一張收據</h2>
+  <p>買飲料是「杯數 × 單價」，估房價是「條件 × 每項條件值多少錢」。調整三個權重，讓估價貼近成交價。</p>
+  <div class="lab">
+    <div class="houses" id="houses"></div>
+    <div><div id="ws"></div><p class="msg" id="hm" aria-live="polite"></p><div class="row"><button id="hans">看答案</button><button id="hreset">重來</button></div></div>
+  </div>
+  <div class="board" id="hb" style="margin-top:22px;font-size:clamp(13px,3.7vw,24px)"></div>
+  <p class="cap">左邊是房子（坪數、房間、屋齡），中間是權重，右邊是估價，單位是萬。數字是示範用的，真實房價不會這麼單純。</p>
+  <p style="margin-top:16px">你一直調整權重、讓誤差變小，這正是機器學習在做的事。W09 的線性回歸，就是讓電腦自己調這三個數字。</p>
+</div></section>
+
+<section><div class="in">
+  <h2>兩個矩陣相乘，就是一次算好幾種結帳</h2>
+  <p>三位同學，兩種配分方式。與其分開算兩次，不如把兩種配分排成兩行，一次算完。點右邊任一格，看它是怎麼來的。</p>
+  <div class="board" id="sb" style="font-size:clamp(13px,3.6vw,24px)"></div>
+  <p class="calc msg" id="sc" aria-live="polite" style="font-size:17px"></p>
+  <p>左邊橫的是<strong>一位同學的三個分數</strong>，中間直的是<strong>一種配分</strong>。三個分數要配三個比例，少一個就算不出來。所以矩陣相乘時，左邊的行數要等於右邊的列數。</p>
+</div></section>
+
+<section><div class="in">
+  <h2>有時候，矩陣就只是一張表</h2>
+  <p>電腦看到的黑白照片，就是一格一格的亮度：0 是黑，9 是白。點格子可以改亮度，或試試下面的按鈕。</p>
+  <div class="lab">
+    <div class="pix" id="pix" role="group" aria-label="8 乘 8 的圖片，每格是 0 到 9 的亮度"></div>
+    <div><div class="row" id="pb"></div><p class="msg" id="pm" aria-live="polite">這是一張 8 × 8 的圖，也是一個 8 × 8 的矩陣。</p><p>這裡沒有聯立方程式，也沒有未知數。整齊排好的數字表都可以叫矩陣，<strong>重點是每一列、每一行代表什麼</strong>。</p></div>
+  </div>
+</div></section>
+
+<section><div class="in">
+  <h2>看到矩陣，先問這兩個問題</h2>
+  <ol class="three"><li>橫的一列代表什麼？一張收據、一間房子，還是一位同學？</li><li>直的一行代表什麼？珍奶的杯數、坪數，還是期中考分數？</li></ol>
+  <p>答得出來，它就是一張普通的表；答不出來，才會覺得東西是硬湊的。</p>
+  <p class="note">矩陣乘法只會「乘一個數，再加起來」。像「買十送一」這種規則，就不能直接寫成一次矩陣乘法。</p>
+  <div id="quiz"></div>
+  <h2 style="margin-top:32px">帶走的三件事</h2>
+  <ol class="three"><li>聯立方程式變矩陣，只是把重複的 x、y、z 抽出來寫一次。</li><li>矩陣乘法就是結帳：一列配一行，相乘再加總。</li><li>AI 模型有很多這樣的權重表，訓練就是在調整表裡的數字。</li></ol>
+  <p>下一步：<a href="viz.html">矩陣怎麼旋轉、拉伸整個空間</a></p>
+</div></section>
+
+<script>
+{
+const $=i=>document.getElementById(i),C=['x','y','z'],sum=(a,b)=>a.reduce((s,n,i)=>s+n*b[i],0),neg=n=>n<0?`(${n})`:n;
+const det=([a,b,c])=>a[0]*(b[1]*c[2]-b[2]*c[1])-a[1]*(b[0]*c[2]-b[2]*c[0])+a[2]*(b[0]*c[1]-b[1]*c[0]);
+const mat=(R,cell=n=>`<span>${n}</span>`)=>`<span class="m" style="grid-template-columns:repeat(${R[0].length},auto)">${R.map((r,i)=>r.map((n,j)=>cell(n,i,j)).join('')).join('')}</span>`;
+const col=(n,i,j)=>`<span class="${C[j]}">${n}</span>`,vec=(n,i)=>`<span class="${C[i]}">${n}</span>`;
+
+/* 1 收據與單價 */
+const names=['珍奶','綠茶','拿鐵'],tea=['#d3a679','#a9c46c','#b98a5e'];
+const cup=i=>`<svg viewBox="-17 -34 34 52" aria-hidden="true"><path d="M4-16l5-15" stroke="#c44d17" stroke-width="4" stroke-linecap="round"/><path d="M-13-15h26l-4 30h-18z" fill="${tea[i]}" stroke="#18212c" stroke-width="2" stroke-linejoin="round"/>${i?'':'<g fill="#2a1c10"><circle cx="-5" cy="10" r="2.500"/><circle cx="1" cy="11" r="2.500"/><circle cx="6" cy="8" r="2.500"/><circle cx="-1" cy="5" r="2.500"/></g>'}<path d="M-15-15h30" stroke="#18212c" stroke-width="4" stroke-linecap="round"/></svg>`;
+const sets=[{A:[[2,1,0],[1,1,1],[0,2,1]],p:[55,35,65]},{A:[[1,0,2],[3,1,0],[1,2,1]],p:[60,30,75]},{A:[[1,1,0],[0,1,1],[1,0,1]],p:[50,40,70]}];
+let k=0,A=sets[0].A.map(r=>[...r]),step=0;
+$('prices').innerHTML=names.map((n,i)=>`<label class="price">${cup(i)}<span><span class="${C[i]}">${n}單價 ${C[i]}</span><input type="range" id="p${i}" min="20" max="100" step="5" value="50"></span><output id="o${i}"></output></label>`).join('');
+const guess=()=>[0,1,2].map(i=>+$('p'+i).value),total=r=>sum(r,sets[k].p);
+$('bills').innerHTML=[0,1,2].map(r=>`<div class="bill"><small>收據 ${r+1}</small>${names.map((n,c)=>`<button id="b${r}${c}" data-r="${r}" data-c="${c}"></button>`).join('')}<b id="t${r}"></b><small id="g${r}"></small></div>`).join('');
+function draw(){
+  const g=guess();let ok=0;
+  g.forEach((n,i)=>$('o'+i).value=n+' 元');
+  A.forEach((r,i)=>{r.forEach((n,c)=>{const b=$('b'+i+c);b.innerHTML=cup(c)+'×'+n;b.setAttribute('aria-label',`收據 ${i+1}，${names[c]} ${n} 杯，按一下加一杯`)});
+    const T=total(r),s=sum(r,g),d=s-T;ok+=!d;$('t'+i).textContent=T;$('g'+i).className=d?'no':'ok';$('g'+i).textContent=d?`你算 ${s}，${d>0?'多':'少'} ${Math.abs(d)}`:'對上了 ✓'});
+  const one=det(A)!==0;
+  $('gm').innerHTML=ok===3?(one?`<span class="ok">三張都對上了！</span>你剛剛解開了一組聯立方程式。`:'三張都對上了，但別的單價也可能對得上，因為收據給的線索不夠。'):one?`對上 ${ok} 張。一個單價會同時影響好幾張收據，所以三張要「一起」成立，這就是「聯立」。`:`對上 ${ok} 張。小心，現在的收據有重複的線索，答案不會只有一組。`;
+  board();
+}
+for(const i of[0,1,2])$('p'+i).oninput=draw;
+$('bills').onclick=e=>{const b=e.target.closest('button');if(!b)return;const r=A[b.dataset.r],c=b.dataset.c;r[c]=(r[c]+1)%5;draw()};
+$('ans').onclick=()=>{sets[k].p.forEach((n,i)=>$('p'+i).value=n);draw()};
+$('again').onclick=()=>{k=(k+1)%sets.length;A=sets[k].A.map(r=>[...r]);for(const i of[0,1,2])$('p'+i).value=50;draw()};
+
+/* 2 四種寫法 */
+const S=[['白話','照著收據念出來。每一行都要重複「珍奶、綠茶、拿鐵」，有點囉嗦。'],['用 x、y、z 代替','x 只是「珍奶單價」的簡稱，y 是綠茶，z 是拿鐵。沒有別的意思。'],['發現重複','x、y、z 每一行都一樣，位置也一樣。寫在最上面一次就夠了，跟表格的標題一樣。'],['變成矩陣','左邊是買幾杯，中間是單價，右邊是總價。杯數和單價分開了，明天漲價只要換中間那一直行。']];
+$('steps').innerHTML=S.map((s,i)=>`<button data-i="${i}">${s[0]}</button>`).join('');
+$('steps').onclick=e=>{const b=e.target.closest('button');if(b){step=+b.dataset.i;board()}};
+function board(){
+  [...$('steps').children].forEach((b,i)=>b.setAttribute('aria-pressed',i===step));$('bm').textContent=S[step][1];
+  const g=step===2?' gone':'';
+  $('board').innerHTML=step===3?mat(A,col)+'×'+mat([['x'],['y'],['z']],vec)+'='+mat(A.map(r=>[total(r)])):
+  `<div class="eq ${step?'':'words'}">`+(step===2?C.map((c,i)=>`<span class="hd ${c}">${c}</span><span></span>${i<2?'<span></span>':''}`).join('')+'<span></span>':'')
+  +A.map(r=>r.map((n,i)=>`<span class="n ${C[i]}">${n}</span>${step?`<span class="${C[i]}${g}">${C[i]}</span>`:`<span class="${C[i]}">杯${names[i]}</span>`}${i<2?`<span class="${g}">+</span>`:''}`).join('')+`<span class="t">=&nbsp;${total(r)}</span>`).join('')+'</div>';
+}
+draw();
+
+/* 3 房價 */
+{
+const H=[[20,2,10],[35,3,5],[50,4,30]],W=[50,30,-10],T=H.map(h=>sum(h,W)),nm=['小套房','新公寓','老透天'],start=[30,60,0];
+const L=[['每坪',0,80,5],['每個房間',0,100,10],['屋齡每年',-30,0,5]];
+$('ws').innerHTML=L.map((l,i)=>`<label class="price" style="grid-template-columns:minmax(0,1fr) 5em"><span><span class="${C[i]}">${l[0]}值多少</span><input type="range" id="w${i}" min="${l[1]}" max="${l[2]}" step="${l[3]}" value="${start[i]}"></span><output id="wo${i}"></output></label>`).join('');
+const pic=([a,b,y])=>{const w=50+a*1.4,h=30+b*16,x=(140-w)/2,t=130-h;let s=`<path d="M${x-8} ${t}L70 ${t-26} ${x+w+8} ${t}z" fill="${y>20?'#8d5a4a':'#c4553a'}"/><rect x="${x}" y="${t}" width="${w}" height="${h}" fill="${y>20?'#d8cbb0':'#fff4e0'}"/><rect x="62" y="108" width="16" height="22" fill="#7a4a2f"/>`;
+  for(let i=0;i<b;i++)s+=`<rect x="${i%2?70+w/4-8:70-w/4-8}" y="${t+9+(i>>1)*30}" width="16" height="16" fill="#5aa9c9" stroke="#fff" stroke-width="2"/>`;
+  if(y>20)s+=`<path d="M${x+6} ${t+44}l7 9-5 8 7 10" fill="none" stroke="#8a7a5e" stroke-width="2"/>`;return `<svg viewBox="0 0 140 130" aria-hidden="true">${s}</svg>`};
+$('houses').innerHTML=H.map((h,i)=>`<figure>${pic(h)}<figcaption>${nm[i]}<br>${h[0]} 坪 ${h[1]} 房<br>屋齡 ${h[2]} 年<b id="he${i}"></b><span id="hd${i}"></span></figcaption></figure>`).join('');
+const d=()=>{const w=[0,1,2].map(i=>+$('w'+i).value),E=H.map(h=>sum(h,w)),err=Math.round(E.reduce((s,e,i)=>s+Math.abs(e-T[i]),0)/3);
+  w.forEach((n,i)=>$('wo'+i).value=n+' 萬');
+  E.forEach((e,i)=>{const x=e-T[i];$('he'+i).textContent='估 '+e;$('hd'+i).className=x?'':'ok';$('hd'+i).textContent=x?`成交 ${T[i]}`:`成交 ${T[i]} ✓`});
+  $('hm').innerHTML=err?`平均差 ${err} 萬。提示：房子越老通常越便宜，所以屋齡的權重應該是負的。`:'<span class="ok">全部命中！</span>這三個權重就是一個最簡單的房價模型。';
+  $('hb').innerHTML=mat(H,col)+'×'+mat(w.map(n=>[n]),vec)+'='+mat(E.map(e=>[e]))};
+const put=v=>{v.forEach((n,i)=>$('w'+i).value=n);d()};
+for(const i of[0,1,2])$('w'+i).oninput=d;$('hans').onclick=()=>put(W);$('hreset').onclick=()=>put(start);d();
+}
+
+/* 4 成績 */
+{
+const G=[[90,60,70],[70,80,90],[50,100,80]],W=[[.3,.5],[.3,.3],[.4,.2]],who=['小美','阿志','小安'],plan=['重視期末','重視平時'];let s=[0,0];
+const val=(i,j)=>Math.round(sum(G[i],W.map(w=>w[j])));
+const d=()=>{const [i,j]=s;
+  $('sb').innerHTML=mat(G,(n,r)=>`<span class="${r===i?'on':''}">${n}</span>`)+'×'+mat(W,(n,r,c)=>`<span class="${c===j?'on':''}">${n}</span>`)+'='+mat(G.map((_,r)=>[val(r,0),val(r,1)]),(n,r,c)=>`<button id="r${r}${c}" class="${r===i&&c===j?'on':''}" aria-label="${who[r]}，${plan[c]}，${n} 分">${n}</button>`);
+  $('sc').innerHTML=`${who[i]}用「${plan[j]}」的配分：<br><span class="x">平時 ${G[i][0]}×${W[0][j]}</span> + <span class="y">期中 ${G[i][1]}×${W[1][j]}</span> + <span class="z">期末 ${G[i][2]}×${W[2][j]}</span> = <span class="ok">${val(i,j)}</span>`};
+$('sb').onclick=e=>{const b=e.target.closest('button');if(b){s=[+b.id[1],+b.id[2]];d();$(`r${s[0]}${s[1]}`).focus()}};d();
+}
+
+/* 5 圖片 */
+{
+const base=['00000000','09000090','09900990','09999990','09399390','09999990','00955900','00000000'].map(r=>[...r].map(Number));let P=base.map(r=>[...r]);
+$('pix').innerHTML=base.map((r,i)=>r.map((_,j)=>`<button data-i="${i}" data-j="${j}"></button>`).join('')).join('');
+const d=()=>[...$('pix').children].forEach(b=>{const n=P[b.dataset.i][b.dataset.j],l=8+n*9.8;b.textContent=n;b.style.background=`hsl(30 12% ${l}%)`;b.style.color=n>4?'#18212c':'#e3e8ef';b.setAttribute('aria-label',`第 ${+b.dataset.i+1} 列第 ${+b.dataset.j+1} 行，亮度 ${n}`)});
+const ops=[['反白',()=>P.map(r=>r.map(n=>9-n)),'每一格都變成 9 減原本的數字。'],['左右翻轉',()=>P.map(r=>[...r].reverse()),'每一列的數字順序倒過來。貓臉左右對稱，先點幾格改一下，再翻會比較明顯。'],['調暗一半',()=>P.map(r=>r.map(n=>Math.floor(n/2))),'每一格都乘以 0.5，再捨去小數。整張圖一起變暗。'],['還原',()=>base.map(r=>[...r]),'這是一張 8 × 8 的圖，也是一個 8 × 8 的矩陣。']];
+$('pb').innerHTML=ops.map((o,i)=>`<button data-i="${i}">${o[0]}</button>`).join('');
+$('pb').onclick=e=>{const b=e.target.closest('button');if(b){const o=ops[b.dataset.i];P=o[1]();$('pm').textContent=o[2];d()}};
+$('pix').onclick=e=>{const b=e.target.closest('button');if(b){const {i,j}=b.dataset;P[i][j]=(P[i][j]+3)%10;$('pm').textContent=`第 ${+i+1} 列、第 ${+j+1} 行改成 ${P[i][j]}。改一個數字，就是改一個點。`;d()}};d();
+}
+
+/* 小測驗 */
+{
+const Q=[['2x + 3y = 80、1x + 4y = 90，左邊的矩陣怎麼寫？',['[2 3 ; 1 4]','[2 1 ; 3 4]','[80 ; 90]'],0,'一條方程式是一列，x 的係數都放第一行，y 的放第二行。（分號代表換下一列。）'],
+['在房價矩陣裡，橫的一列代表什麼？',['所有房子的坪數','一間房子的所有條件','每坪的價格'],1,'一列就是一間房子：坪數、房間、屋齡。直的一行才是所有房子的坪數。'],
+['收據有 4 種飲料，但你只知道 3 種單價，能結帳嗎？',['可以','不行'],1,'每個杯數都要配到一個單價。這就是矩陣相乘要「形狀對得上」的原因。']];
+$('quiz').innerHTML=Q.map((q,i)=>`<div class="q"><p><strong>${q[0]}</strong></p><div class="row">${q[1].map((o,j)=>`<button data-i="${i}" data-j="${j}" aria-pressed="false">${o}</button>`).join('')}</div><p aria-live="polite" id="a${i}"></p></div>`).join('');
+$('quiz').onclick=e=>{const b=e.target.closest('button');if(!b)return;const {i,j}=b.dataset,q=Q[i];for(const o of b.parentNode.children)o.setAttribute('aria-pressed',o===b);
+  $('a'+i).innerHTML=+j===q[2]?`<span class="ok">答對了。</span>${q[3]}`:'再想一下，可以回上面的例子對照看看。'};
+}
+}
+</script>
+</body>
+</html>
