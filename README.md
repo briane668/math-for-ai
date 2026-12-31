@@ -3,7 +3,9 @@
 以企業 AI 工程問題出發的數學、機器學習與深度學習互動筆記。
 
 - [課程目錄 (HTML)](math-for-ai/index.html)
-- [學習路線](math-for-ai/ROADMAP.md)
+- [24 週學習計畫](math-for-ai/STUDY_PLAN.md)
+- [學習進度與續學紀錄（從這裡接續）](math-for-ai/PROGRESS.md)
+- [學習路線總覽](math-for-ai/ROADMAP.md)
 - [學習規則與進度](math-for-ai/CLAUDE.md)
 - [LLM Pipeline](llm-pipeline.html)
 - [Token Journey](token-journey.html)
