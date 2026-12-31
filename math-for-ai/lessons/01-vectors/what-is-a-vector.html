@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>什麼是向量</title>
+<meta name="claude:search" content="給初學者的向量互動課（繁體中文）。拖曳箭頭帶小貓找魚、比較距離與方向、搬動箭頭，再用手搖飲口味地圖理解 embedding，最後有三題小測驗。插畫地圖風格，藍橘配色。Interactive intro to vectors.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@700;900&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+:root{color-scheme:light;--bg:#f2f4f7;--surface:#fff;--ink:#18212c;--muted:#5a6676;--line:#cfd7e1;--a:#2563c9;--b:#c44d17;--good:#1a7a4f;
+--land:#dfeadb;--road:#fbfcf8;--tree:#8fb98a;--water:#b9d9ee;--cat:#f0a04b;--paper:#e6ecf5}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#11151b;--surface:#181e26;--ink:#e3e8ef;--muted:#a0acbb;--line:#36414f;--a:#6fa3ff;--b:#ff8a52;--good:#4cc78f;--land:#1e2c27;--road:#2b3a35;--tree:#3d6a4c;--water:#1f4259;--cat:#f0a04b;--paper:#1b2430}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#11151b;--surface:#181e26;--ink:#e3e8ef;--muted:#a0acbb;--line:#36414f;--a:#6fa3ff;--b:#ff8a52;--good:#4cc78f;--land:#1e2c27;--road:#2b3a35;--tree:#3d6a4c;--water:#1f4259;--cat:#f0a04b;--paper:#1b2430}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.75 "Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;overflow-x:clip}
+section,header{padding:44px 20px}
+section:nth-of-type(even){background:var(--paper)}
+.in{max-width:1120px;margin:auto}
+h1,h2{font-family:"Noto Serif TC","Songti TC",serif;line-height:1.25;margin:0 0 12px;text-wrap:balance}
+h1{font-weight:900;font-size:clamp(34px,5vw,50px)}h2{font-size:clamp(25px,3.4vw,33px)}
+p{margin:0 0 14px;max-width:36em}
+.lab{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:28px;align-items:center;margin-top:22px}
+@media(max-width:760px){.lab{grid-template-columns:minmax(0,1fr);gap:18px}section,header{padding:32px 16px}}
+svg.stage{display:block;width:100%;border-radius:12px;background:var(--land);user-select:none;-webkit-user-select:none}
+svg text{font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;font-size:20px;font-weight:500;fill:var(--ink);paint-order:stroke;stroke:var(--land);stroke-width:5px;stroke-linejoin:round}
+.h{cursor:grab;touch-action:none;outline:none}.h:active{cursor:grabbing}.h:focus-visible .ring{stroke:var(--ink);stroke-width:4}
+.num,.calc{font-family:"IBM Plex Mono",ui-monospace,Consolas,monospace;font-variant-numeric:tabular-nums}
+.num{font-size:42px;font-weight:500;line-height:1.3;margin:0 0 6px}
+.calc{font-size:15px;line-height:1.9;margin:0 0 14px;overflow-wrap:anywhere}
+.x{color:var(--a)}.y{color:var(--b)}.ok{color:var(--good);font-weight:700}
+.say{min-height:3.5em}
+.step{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.step span{flex:1}.step output{font:500 22px "IBM Plex Mono",monospace;width:2.2em;text-align:center}
+button{font:inherit;font-size:16px;min-height:44px;min-width:44px;padding:6px 16px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink);cursor:pointer}
+button:hover{border-color:var(--a)}button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(--a);outline-offset:2px}
+button.go,button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.row{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 14px}
+label{display:block;margin-bottom:10px}input[type=range]{width:100%;height:32px;accent-color:var(--a);display:block}
+.note{color:var(--muted);font-size:15px}
+.drinks{list-style:none;padding:0;margin:0 0 14px}.drinks li{display:flex;justify-content:space-between;gap:8px;padding:5px 10px;border-radius:6px}
+.drinks li.top{background:var(--good);color:var(--bg);font-weight:700}
+.dims{display:grid;gap:18px;margin-top:28px}
+.dims>div{display:grid;grid-template-columns:8em minmax(0,1fr);gap:6px 18px;align-items:baseline;border-top:1px solid var(--line);padding-top:14px}
+.dims p{margin:0}@media(max-width:600px){.dims>div{grid-template-columns:minmax(0,1fr)}}
+.q{border-top:1px solid var(--line);padding:18px 0}.q p{margin-bottom:10px}
+.three{padding-left:1.3em;margin:0 0 24px}.three li{margin-bottom:8px}
+a{color:var(--a)}
+</style>
+</head>
+<body>
+<header><div class="in">
+  <h1>什麼是向量？先帶小貓去吃魚</h1>
+  <p>小貓聽不懂「魚在那邊」，只聽得懂「左右走幾格、上下走幾格」。拖曳箭頭的圓點，或按加減鈕，把箭頭指到魚的位置，再按出發。</p>
+  <div class="lab">
+    <svg class="stage" id="s1" viewBox="0 0 480 336" role="group" aria-label="小鎮地圖：小貓的家在中間，箭頭指出要走的方向"></svg>
+    <div>
+      <p class="num" id="v1"></p>
+      <p class="say" id="t1" aria-live="polite"></p>
+      <div class="step"><span class="x">左右（右是正）</span><button id="xm" aria-label="往左一格">−</button><output id="xo"></output><button id="xp" aria-label="往右一格">+</button></div>
+      <div class="step"><span class="y">上下（上是正）</span><button id="ym" aria-label="往下一格">−</button><output id="yo"></output><button id="yp" aria-label="往上一格">+</button></div>
+      <div class="row"><button class="go" id="go">出發</button><button id="next">換一條魚</button></div>
+    </div>
+  </div>
+  <p style="margin-top:22px">你剛剛給小貓的那組數字，就是一個<strong>向量（vector）</strong>。它可以畫成一支箭頭，也可以寫成一排數字，兩種寫法是同一件事。</p>
+</div></header>
+
+<section><div class="in">
+  <h2>只說「走 5 格」，小貓會迷路</h2>
+  <p>「5 格」只有大小，叫做<strong>純量（scalar）</strong>。小貓可能停在圓圈上的任何地方。加上方向，終點才會只剩一個。</p>
+  <div class="lab">
+    <svg class="stage" id="s2" viewBox="0 0 480 400" role="img" aria-label="只有距離時終點是一整個圓，加上方向後只剩一點"></svg>
+    <div>
+      <div class="row"><button id="m0" aria-pressed="true">只給距離</button><button id="m1" aria-pressed="false">加上方向</button></div>
+      <p class="num" id="v2"></p>
+      <p class="say" id="t2"></p>
+      <label>距離 <input type="range" id="len" min="1" max="5" step="1" value="5"></label>
+      <label id="angl">方向 <input type="range" id="ang" min="0" max="359" step="1" value="37"></label>
+      <p class="calc" id="c2"></p>
+    </div>
+  </div>
+</div></section>
+
+<section><div class="in">
+  <h2>箭頭搬家了，還是同一個向量</h2>
+  <p>抓住小貓，把整支箭頭搬到別的地方。起點和終點都變了，但「往右 3、往上 2」沒有變。向量記的是<strong>怎麼移動</strong>，不是你站在哪裡。</p>
+  <div class="lab">
+    <svg class="stage" id="s3" viewBox="0 0 480 336" role="group" aria-label="可搬動的箭頭"></svg>
+    <div><p class="num">(<span class="x">3</span>, <span class="y">2</span>)</p><p class="calc" id="c3"></p><p class="note">終點減起點，永遠得到同一組數字。</p></div>
+  </div>
+</div></section>
+
+<section><div class="in">
+  <h2>口味也可以是向量</h2>
+  <p>把「左右」換成甜度、「上下」換成奶味，地圖就變成口味地圖。拖曳「你」到喜歡的口味，看看哪一杯離你最近。</p>
+  <div class="lab">
+    <svg class="stage" id="s4" viewBox="0 0 480 440" role="group" aria-label="口味地圖，橫軸甜度，縱軸奶味"></svg>
+    <div><p class="num" id="v4"></p><p>離你最近的飲料：</p><ul class="drinks" id="d4"></ul><p class="calc" id="c4"></p><p class="note">飲料的分數是為了示範而設定的。</p></div>
+  </div>
+  <div class="dims">
+    <div><strong>2 個數字</strong><p><span class="calc">(甜, 奶)</span>　畫得出來，就是上面的地圖。</p></div>
+    <div><strong>4 個數字</strong><p><span class="calc">(甜, 奶, 冰, 茶味)</span>　畫不出來了，但一樣可以算誰比較像。</p></div>
+    <div><strong>1536 個數字</strong><p>AI 用這樣的一長排數字代表一段文字，叫做 <strong>embedding</strong>。意思相近的文字，向量也會比較接近，RAG 就是靠這件事找資料。不同的是，這些數字由模型自己學出來，通常不像「甜度」有清楚的名字。</p></div>
+  </div>
+</div></section>
+
+<section><div class="in">
+  <h2>換你試試看</h2>
+  <div id="quiz"></div>
+  <h2 style="margin-top:32px">帶走的三件事</h2>
+  <ol class="three"><li>向量是一排有順序的數字，也可以畫成一支箭頭。</li><li>純量只有大小；箭頭同時有大小和方向。</li><li>數字可以代表位移、口味或文字的意思，AI 用它來比較「像不像」。</li></ol>
+  <p>準備好了，就往下一步：<a href="viz.html">兩支箭頭有多像？內積與 cosine similarity</a></p>
+</div></section>
+
+<script>
+{
+const $=i=>document.getElementById(i), U=48, f1=n=>(Math.abs(n)<.05?0:n).toFixed(1);
+const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
+const calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const cat=(x,y,s=1,o=1)=>`<g transform="translate(${x} ${y}) scale(${s})" opacity="${o}" stroke-linejoin="round" stroke-linecap="round">
+<path d="M13 12q15 2 11-13" fill="none" stroke="#d9842c" stroke-width="5"/><ellipse cx="0" cy="11" rx="14" ry="10" fill="#f0a04b"/>
+<path d="M-14-7l1-15 9 7h8l9-7 1 15q0 14-14 14T-14-7z" fill="#f0a04b" stroke="#d9842c" stroke-width="1.5"/>
+<circle cx="-5" cy="-6" r="2" fill="#2a1c10"/><circle cx="5" cy="-6" r="2" fill="#2a1c10"/><path d="M-3-1q1.500 2 3 0 1.500 2 3 0" fill="none" stroke="#2a1c10" stroke-width="1.500"/>
+<path d="M-9-2l-9-2M-9 1l-9 2M9-2l9-2M9 1l9 2" stroke="#2a1c10" stroke-width="1"/></g>`;
+const fish=(x,y)=>`<g transform="translate(${x} ${y})"><path d="M8 0l14-10v20z" fill="#3b7f9e"/><ellipse rx="16" ry="10" fill="#5aa9c9"/><circle cx="-8" cy="-2" r="2.200" fill="#10222c"/><path d="M0-6q5 6 0 12" fill="none" stroke="#3b7f9e" stroke-width="2"/></g>`;
+const house=(x,y)=>`<g transform="translate(${x} ${y})"><rect x="-17" y="-8" width="34" height="25" fill="#fff4e0"/><path d="M-23-6L0-26 23-6z" fill="#c4553a"/><rect x="-5" y="3" width="10" height="14" fill="#7a4a2f"/></g>`;
+const tree=(x,y)=>`<g transform="translate(${x} ${y})"><rect x="-2.500" y="4" width="5" height="12" fill="#8a6242"/><circle r="12" fill="var(--tree)"/></g>`;
+function line(x1,y1,x2,y2,c,w=5){
+  const a=Math.atan2(y2-y1,x2-x1),L=Math.hypot(x2-x1,y2-y1); if(L<2)return '';
+  const h=Math.min(17,L),p=d=>`${x2-h*Math.cos(a+d)} ${y2-h*Math.sin(a+d)}`;
+  return `<path d="M${x1} ${y1}L${x2-h*.7*Math.cos(a)} ${y2-h*.7*Math.sin(a)}" stroke="${c}" stroke-width="${w}" stroke-linecap="round"/><path d="M${x2} ${y2}L${p(.45)}L${p(-.45)}z" fill="${c}"/>`;
+}
+const leg=(x1,y1,x2,y2,c)=>`<path d="M${x1} ${y1}L${x2} ${y2}" stroke="${c}" stroke-width="4" stroke-dasharray="3 8" stroke-linecap="round"/>`;
+const grid=(w,h)=>{let s='';for(let x=0;x<=w;x+=U)s+=`<path d="M${x} 0V${h}"/>`;for(let y=0;y<=h;y+=U)s+=`<path d="M0 ${y}H${w}"/>`;return `<g stroke="var(--road)" stroke-width="5">${s}</g>`};
+const knob=(c,r=11)=>`<circle r="30" fill="transparent"/><circle class="ring" r="${r}" fill="var(--surface)" stroke="${c}" stroke-width="5"/>`;
+// 每個場景：back 只畫一次，front 重畫，handle 保持同一個元素，拖曳才不會中斷
+function scene(id,back,handle,label,onMove,onKey){
+  const s=$(id); s.innerHTML=back+'<g class="f"></g>'+(handle?`<g class="h" tabindex="0" role="button" aria-label="${label}">${handle}</g>`:'');
+  const h=s.querySelector('.h'); let on=false;
+  if(h){
+    const pt=e=>{const p=new DOMPoint(e.clientX,e.clientY).matrixTransform(s.getScreenCTM().inverse());onMove(p.x,p.y)};
+    h.addEventListener('pointerdown',e=>{on=true;h.setPointerCapture(e.pointerId)});
+    h.addEventListener('pointermove',e=>on&&pt(e));
+    for(const t of['pointerup','pointercancel'])h.addEventListener(t,()=>on=false);
+    h.addEventListener('touchstart',e=>e.preventDefault(),{passive:false});
+    h.addEventListener('keydown',e=>{const k={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,1],ArrowDown:[0,-1]}[e.key];if(k){e.preventDefault();onKey(...k)}});
+  }
+  return {f:s.querySelector('.f'),at:(x,y)=>h.setAttribute('transform',`translate(${x} ${y})`)};
+}
+
+/* 1 小貓找魚 */
+{
+const H=[4,3], P=(x,y)=>[(H[0]+x)*U,336-(H[1]+y)*U], fishes=[[3,2],[-2,3],[4,-2],[-3,-1],[0,3]];
+let v=[2,1],k=0,walk=0,busy=false,msg='';
+const trees=[[24,312],[72,264],[120,24],[216,72],[312,312],[456,24],[456,216],[264,24],[168,264]].map(t=>tree(...t)).join('');
+const S=scene('s1',grid(480,336)+`<rect x="4" y="100" width="40" height="88" rx="16" fill="var(--water)"/>`+trees,knob('var(--ink)'),'箭頭終點，可拖曳或用方向鍵移動',
+  (x,y)=>set(Math.round(x/U)-H[0],Math.round((336-y)/U)-H[1]),(x,y)=>set(v[0]+x,v[1]+y));
+function set(x,y){if(busy)return;x=clamp(x,-3,5);y=clamp(y,-2,3);if(x===v[0]&&y===v[1])return;v=[x,y];walk=0;msg='';draw()}
+function draw(){
+  const [x,y]=v,o=P(0,0),e=P(x,y),c=P(x,0),F=P(...fishes[k]);
+  S.f.innerHTML=house(o[0]-24,o[1]+22)+(walk===1&&x===fishes[k][0]&&y===fishes[k][1]?'':fish(F[0],F[1]-(x===fishes[k][0]&&y===fishes[k][1]?24:0)))+(x?leg(...o,...c,'var(--a)'):'')+(y?leg(...c,...e,'var(--b)'):'')+line(...o,...e,'var(--ink)')
+    +(x&&y?`<text class="lx" x="${(o[0]+c[0])/2}" y="${y>0?o[1]+22:o[1]-12}" text-anchor="middle" style="fill:var(--a)">${x>0?'右':'左'} ${Math.abs(x)}</text><text x="${c[0]+(x>0?12:-12)}" y="${(c[1]+e[1])/2+6}" text-anchor="${x>0?'start':'end'}" style="fill:var(--b)">${y>0?'上':'下'} ${Math.abs(y)}</text>`:'')
+    +cat(o[0]+(e[0]-o[0])*walk,o[1]+(e[1]-o[1])*walk-4-26*walk);
+  S.at(...e);
+  $('v1').innerHTML=`(<span class="x">${x}</span>, <span class="y">${y}</span>)`; $('xo').value=x; $('yo').value=y;
+  const w=[x?`往${x>0?'右':'左'} ${Math.abs(x)} 格`:'',y?`往${y>0?'上':'下'} ${Math.abs(y)} 格`:''].filter(Boolean).join('、');
+  $('t1').innerHTML=msg||(w?`給小貓的指令：${w}。`:'(0, 0) 就是待在原地，這叫零向量。');
+}
+$('xm').onclick=()=>set(v[0]-1,v[1]);$('xp').onclick=()=>set(v[0]+1,v[1]);$('ym').onclick=()=>set(v[0],v[1]-1);$('yp').onclick=()=>set(v[0],v[1]+1);
+$('next').onclick=()=>{if(busy)return;k=(k+1)%fishes.length;walk=0;msg='';draw()};
+$('go').onclick=()=>{
+  if(busy)return;busy=true;msg='';const t0=performance.now(),T=calm?1:900;
+  const tick=t=>{walk=clamp((t-t0)/T,0,1);
+    if(walk===1){busy=false;const dx=fishes[k][0]-v[0],dy=fishes[k][1]-v[1];
+      msg=dx||dy?`還沒吃到。魚還在${[dx?`${dx>0?'右':'左'}邊 ${Math.abs(dx)} 格`:'',dy?`${dy>0?'上':'下'}面 ${Math.abs(dy)} 格`:''].filter(Boolean).join('、')}，調整箭頭再試一次。`:`<span class="ok">吃到魚了！</span>你用兩個數字，就把方向和距離都講清楚了。`}
+    draw();if(walk<1)requestAnimationFrame(tick)};
+  requestAnimationFrame(tick)};
+draw();
+}
+
+/* 2 純量與向量 */
+{
+const u=34,O=[240,200];let dir=false;
+const S=scene('s2',`<circle cx="240" cy="200" r="188" fill="var(--road)" opacity=".55"/>`);
+function draw(){
+  const L=+$('len').value,A=+$('ang').value*Math.PI/180,x=L*Math.cos(A),y=L*Math.sin(A),r=L*u;
+  let s=`<circle cx="240" cy="200" r="${r}" fill="none" stroke="var(--a)" stroke-width="4" stroke-dasharray="4 9" stroke-linecap="round" opacity="${dir?.35:1}"/>`;
+  if(dir){const e=[240+x*u,200-y*u],c=[e[0],200];s+=leg(...O,...c,'var(--a)')+leg(...c,...e,'var(--b)')+line(...O,...e,'var(--ink)')+cat(...e,.95)}
+  else{for(let i=0;i<8;i++){const a=i*Math.PI/4;s+=cat(240+r*Math.cos(a),200-r*Math.sin(a),L<2?.5:.8,.6)}if(L>2)s+=`<text x="240" y="180" text-anchor="middle">到底在哪？</text>`}
+  S.f.innerHTML=s+`<circle cx="240" cy="200" r="7" fill="var(--ink)"/>`;
+  $('v2').innerHTML=dir?`(<span class="x">${f1(x)}</span>, <span class="y">${f1(y)}</span>)`:L;
+  $('t2').textContent=dir?'這是向量。大小加上方向，小貓只會到一個地方。':'這是純量。圓圈上每個位置都離起點一樣遠。';
+  $('angl').style.visibility=$('c2').style.visibility=dir?'visible':'hidden';
+  $('c2').innerHTML=`箭頭長度＝√(<span class="x">${f1(x)}</span>² + <span class="y">${f1(y)}</span>²) ≈ ${L}`;
+  $('m0').setAttribute('aria-pressed',!dir);$('m1').setAttribute('aria-pressed',dir);
+}
+$('m0').onclick=()=>{dir=false;draw()};$('m1').onclick=()=>{dir=true;draw()};$('len').oninput=$('ang').oninput=draw;draw();
+}
+
+/* 3 搬動箭頭 */
+{
+let p=[1,1];
+const S=scene('s3',grid(480,336)+[[24,24],[456,312],[312,24],[24,216],[264,312]].map(t=>tree(...t)).join(''),'<circle class="ring" r="30" fill="transparent"/>'+cat(0,-4),'小貓，拖曳或用方向鍵搬動整支箭頭',
+  (x,y)=>set(Math.round(x/U),Math.round((336-y)/U)),(x,y)=>set(p[0]+x,p[1]+y));
+function set(x,y){p=[clamp(x,1,6),clamp(y,1,4)];draw()}
+function draw(){
+  const a=[p[0]*U,336-p[1]*U],b=[a[0]+3*U,a[1]-2*U],c=[b[0],a[1]];
+  S.f.innerHTML=`<g opacity=".25">${line(U,288,4*U,192,'var(--ink)')}</g>`+leg(...a,...c,'var(--a)')+leg(...c,...b,'var(--b)')+line(...a,...b,'var(--ink)');
+  S.at(...a);
+  $('c3').innerHTML=`起點 (${p})<br>終點 (${p[0]+3},${p[1]+2})<br><span class="x">左右：${p[0]+3} − ${p[0]} = 3</span><br><span class="y">上下：${p[1]+2} − ${p[1]} = 2</span>`;
+}
+draw();
+}
+
+/* 4 口味地圖 */
+{
+const X=x=>50+x*39,Y=y=>390-y*36,D=[['無糖綠茶',1,1,'#a9c46c'],['拿鐵',2,8,'#b98a5e'],['珍珠奶茶',8,7,'#d3a679'],['冬瓜茶',9,1,'#8a4b22'],['多多綠茶',5,3,'#e6dc9a']];
+let q=[6,6];
+const cup=(x,y,c)=>`<g transform="translate(${x} ${y})"><path d="M4-16l5-15" stroke="var(--b)" stroke-width="4" stroke-linecap="round"/><path d="M-13-15h26l-4 30h-18z" fill="${c}" stroke="var(--ink)" stroke-width="2" stroke-linejoin="round"/><path d="M-15-15h30" stroke="var(--ink)" stroke-width="4" stroke-linecap="round"/></g>`;
+const S=scene('s4',`<rect x="50" y="30" width="390" height="360" fill="var(--road)" opacity=".6"/>`+line(50,390,455,390,'var(--a)',4)+line(50,390,50,18,'var(--b)',4)+`<text x="440" y="420" text-anchor="end" style="fill:var(--a)">越來越甜</text><text x="64" y="26" style="fill:var(--b)">奶味越來越重</text>`,
+  '<circle r="30" fill="transparent"/><circle class="ring" r="20" fill="var(--ink)"/><text y="6" text-anchor="middle" style="fill:var(--bg);stroke:none">你</text>','你的口味，拖曳或用方向鍵移動',
+  (x,y)=>set((x-50)/39,(390-y)/36),(x,y)=>set(q[0]+x,q[1]+y));
+function set(x,y){q=[x,y].map(n=>Math.round(clamp(n,0,10)*2)/2);draw()}
+function draw(){
+  const r=D.map(d=>({d,s:Math.hypot(d[1]-q[0],d[2]-q[1])})).sort((a,b)=>a.s-b.s),n=r[0].d;
+  S.f.innerHTML=`<path d="M${X(q[0])} ${Y(q[1])}L${X(n[1])} ${Y(n[2])}" stroke="var(--good)" stroke-width="5" stroke-dasharray="3 9" stroke-linecap="round"/>`+D.map(d=>cup(X(d[1]),Y(d[2]),d[3])+`<text x="${X(d[1])}" y="${Y(d[2])-37}" text-anchor="middle" ${d===n?'style="fill:var(--good)"':''}>${d[0]}</text>`).join('');
+  S.at(X(q[0]),Y(q[1]));
+  $('v4').innerHTML=`(<span class="x">${q[0]}</span>, <span class="y">${q[1]}</span>)`;
+  $('d4').innerHTML=r.map((o,i)=>`<li class="${i?'':'top'}"><span>${o.d[0]} (${o.d[1]}, ${o.d[2]})</span><span class="num" style="font-size:16px;margin:0">${o.s.toFixed(1)}</span></li>`).join('');
+  $('c4').innerHTML=`到${n[0]}的距離<br>√((${n[1]}−${q[0]})² + (${n[2]}−${q[1]})²) ≈ ${r[0].s.toFixed(1)}`;
+}
+draw();
+}
+
+/* 小測驗 */
+{
+const Q=[
+ ['小貓往左走 2 格、往上走 1 格，向量怎麼寫？',['(2, 1)','(-2, 1)','(1, -2)'],1,'左邊是負的，所以是 -2；先寫左右，再寫上下。'],
+ ['哪一個是向量？',['氣溫 28 度','體重 60 公斤','往東走 300 公尺'],2,'它同時說了多遠和往哪裡。另外兩個只有大小，是純量。'],
+ ['(3, 2) 和 (2, 3) 是同一個向量嗎？',['是，數字都一樣','不是，順序不同'],1,'順序有意義。就像「甜 3 奶 2」和「甜 2 奶 3」是不同的飲料。']];
+$('quiz').innerHTML=Q.map((q,i)=>`<div class="q"><p><strong>${q[0]}</strong></p><div class="row">${q[1].map((o,j)=>`<button data-i="${i}" data-j="${j}" aria-pressed="false">${o}</button>`).join('')}</div><p aria-live="polite" id="a${i}"></p></div>`).join('');
+$('quiz').onclick=e=>{const b=e.target.closest('button');if(!b)return;const {i,j}=b.dataset,q=Q[i];
+  for(const o of b.parentNode.children)o.setAttribute('aria-pressed',o===b);
+  $('a'+i).innerHTML=+j===q[2]?`<span class="ok">答對了。</span>${q[3]}`:'再想一下，可以回上面的圖動手試試看。'};
+}
+}
+</script>
+</body>
+</html>

@@ -8,7 +8,7 @@
 - 目前主題：向量、內積、Norm、Cosine Similarity
 - 最後更新：2026-12-31
 - 上次完成：尚未確認任何一週學習完成
-- 下一步：開啟 [第 01 課向量視覺化](lessons/01-vectors/viz.html)，先檢查純量與向量、內積、向量長度的理解，再進入 cosine similarity。
+- 下一步：操作 [什麼是向量](lessons/01-vectors/what-is-a-vector.html) 並完成頁尾三題小測驗，再用自己的話說明純量和向量的差別；之後進入 [內積與 cosine](lessons/01-vectors/viz.html)。
 - 待處理：補上第一課的 NumPy exercise.ipynb；先給 TODO、提示與測試，不直接代替學習者完成。
 - 卡住的問題：尚無紀錄
 - 課程順序：[STUDY_PLAN.md](STUDY_PLAN.md)
@@ -60,7 +60,7 @@
 
 | 主題 | 現有教材 | 學習狀態 |
 |---|---|---|
-| W01 向量 | [viz](lessons/01-vectors/viz.html)，exercise 待製作 | 未確認 |
+| W01 向量 | [入門](lessons/01-vectors/what-is-a-vector.html)、[viz](lessons/01-vectors/viz.html)，exercise 待製作 | 未確認 |
 | W02 矩陣（部分線性變換） | [viz](lessons/02-matrix/viz.html)，exercise 待製作 | 未確認 |
 | W06 梯度下降 | [viz](lessons/08-gradient-descent/viz.html)、[exercise](lessons/08-gradient-descent/exercise.ipynb) | 未確認 |
 | W09 線性回歸 | [viz](lessons/09-linear-regression/viz.html)、[exercise](lessons/09-linear-regression/exercise.ipynb) | 未確認 |
@@ -86,6 +86,7 @@
 - 2026-10-09：建立計畫，第 01 課 viz 完成，exercise 待做。
 - 後續新增矩陣 viz、LLM 補充教材、梯度下降與線性回歸的 viz 及 exercise 骨架。
 - 2026-12-31：建立 24 週學習計畫與續學紀錄；將重複的學習路線和教學規則合併至 STUDY_PLAN.md。學習者尚未確認完成 W01。
+- 2026-12-31：新增 W01 入門互動頁「什麼是向量」；依學習者偏好，教材改以生活化畫面與操作先行。
 
 ### 每次可以交給 AI 或 Codex 的續學指令
 
