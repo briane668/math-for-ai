@@ -1,0 +1,544 @@
+<title>Prompt 的旅程</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Noto+Sans+TC:wght@400;500;700;900&display=swap">
+<script src="https://cdn.jsdelivr.net/npm/gpt-tokenizer@2.1.2/dist/cl100k_base.js"></script>
+<style>
+/* Layout: one reading column; a horizontal pipeline map up top, then one numbered section per real pipeline stage. */
+:root {
+  --bg: #eef1f5;
+  --surface: #ffffff;
+  --ink: #18202b;
+  --muted: #5a6577;
+  --line: #d6dce5;
+  --accent: #3949c4;
+  --accent-soft: #e2e5fa;
+  --accent-rgb: 57 73 196;
+  --attn-rgb: 120 136 255;
+  --pos-rgb: 222 128 40;
+  --neg-rgb: 40 122 196;
+  --c0: #fde0c5; --c1: #cfeAd6; --c2: #d6e0fb; --c3: #f6d3e2; --c4: #ece2bf; --c5: #cdeaf0;
+  --gen: #3949c4;
+  --font-display: "Noto Sans TC", "IBM Plex Sans", system-ui, sans-serif;
+  --font-body: "IBM Plex Sans", "Noto Sans TC", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #11151c; --surface: #19202a; --ink: #e5e9f0; --muted: #94a0b2; --line: #2a3442;
+    --accent: #8e9aff; --accent-soft: #252b4f; --accent-rgb: 142 154 255; --attn-rgb: 92 108 236;
+    --pos-rgb: 240 150 64; --neg-rgb: 72 156 232;
+    --c0: #4a3522; --c1: #23412d; --c2: #283a63; --c3: #4d2a3b; --c4: #463d22; --c5: #1f4148;
+    --gen: #8e9aff;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #11151c; --surface: #19202a; --ink: #e5e9f0; --muted: #94a0b2; --line: #2a3442;
+  --accent: #8e9aff; --accent-soft: #252b4f; --accent-rgb: 142 154 255; --attn-rgb: 92 108 236;
+  --pos-rgb: 240 150 64; --neg-rgb: 72 156 232;
+  --c0: #4a3522; --c1: #23412d; --c2: #283a63; --c3: #4d2a3b; --c4: #463d22; --c5: #1f4148;
+  --gen: #8e9aff;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--ink); font-family: var(--font-body); font-size: 15px; line-height: 1.65; }
+.wrap { max-width: 980px; margin: 0 auto; padding-inline: 20px; padding-block: 40px 80px; display: flex; flex-direction: column; gap: 28px; }
+h1, h2, h3 { font-family: var(--font-display); text-wrap: balance; margin: 0; }
+h1 { font-size: clamp(28px, 5vw, 44px); font-weight: 900; line-height: 1.15; letter-spacing: -0.01em; }
+h2 { font-size: 22px; font-weight: 700; line-height: 1.3; }
+h3 { font-size: 15px; font-weight: 700; }
+p { margin: 0; }
+.eyebrow { font-size: 12px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--accent); font-weight: 600; }
+.lede { color: var(--muted); max-width: 62ch; font-size: 16px; }
+.hero { display: flex; flex-direction: column; gap: 12px; }
+.mono { font-family: var(--font-mono); }
+.muted { color: var(--muted); }
+.small { font-size: 13px; }
+
+.input-card { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 16px; display: flex; flex-direction: column; gap: 10px; margin-top: 8px; }
+.input-card label { font-size: 12px; letter-spacing: 0.08em; color: var(--muted); font-weight: 600; }
+textarea { width: 100%; font-family: var(--font-body); font-size: 17px; line-height: 1.5; padding: 10px 12px; border-radius: 8px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); resize: vertical; }
+textarea:focus-visible, button:focus-visible, input:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+button { font: inherit; font-size: 14px; border-radius: 8px; padding: 6px 12px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); cursor: pointer; }
+button:hover { border-color: var(--accent); }
+button.primary { background: var(--accent); border-color: var(--accent); color: var(--surface); font-weight: 600; }
+button.primary:hover { filter: brightness(1.08); }
+button[disabled] { opacity: 0.45; cursor: not-allowed; }
+button.preset[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+.tok-status { font-size: 12px; color: var(--muted); }
+
+/* pipeline map */
+.flow-wrap { overflow-x: auto; }
+.flow { display: flex; align-items: stretch; gap: 0; min-width: 760px; }
+.flow a { flex: 1; text-decoration: none; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 10px 10px; display: flex; flex-direction: column; gap: 2px; }
+.flow a:hover { border-color: var(--accent); }
+.flow .n { font-family: var(--font-mono); font-size: 11px; color: var(--accent); }
+.flow .t { font-weight: 700; font-size: 14px; font-family: var(--font-display); }
+.flow .s { font-size: 11.5px; color: var(--muted); font-family: var(--font-mono); }
+.flow .arrow { align-self: center; color: var(--muted); padding: 0 4px; font-size: 14px; }
+
+/* steps */
+.step { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 22px; display: flex; flex-direction: column; gap: 14px; scroll-margin-top: 16px; }
+.step-head { display: flex; gap: 14px; align-items: baseline; }
+.step-head .num { font-family: var(--font-mono); font-size: 13px; color: var(--accent); border: 1px solid var(--accent); border-radius: 999px; width: 28px; height: 28px; display: inline-grid; place-items: center; flex: none; transform: translateY(-3px); }
+.step-head .shape { font-family: var(--font-mono); font-size: 12px; color: var(--muted); }
+.step-body { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.step-body > p { max-width: 68ch; }
+.note { font-size: 13px; color: var(--muted); border-left: 2px solid var(--line); padding-left: 12px; max-width: 68ch; }
+.key { background: var(--accent-soft); border-radius: 10px; padding: 12px 14px; font-size: 14px; max-width: 72ch; }
+.key b { color: var(--accent); }
+
+/* chips */
+.chips { display: flex; flex-wrap: wrap; gap: 4px; }
+.chip { display: inline-flex; flex-direction: column; align-items: center; border-radius: 6px; padding: 3px 7px; font-size: 16px; line-height: 1.3; min-width: 22px; position: relative; white-space: pre; border: 1px solid transparent; }
+.chip .id { font-family: var(--font-mono); font-size: 10.5px; color: var(--muted); }
+.chip sup { font-family: var(--font-mono); font-size: 9.5px; color: var(--muted); margin-left: 1px; }
+.chip.gen { border-color: var(--gen); }
+.chip.special { font-family: var(--font-mono); font-size: 12px; background: var(--ink) !important; color: var(--bg); }
+.chip.special .id { color: var(--bg); opacity: 0.7; }
+.c0 { background: var(--c0); } .c1 { background: var(--c1); } .c2 { background: var(--c2); }
+.c3 { background: var(--c3); } .c4 { background: var(--c4); } .c5 { background: var(--c5); }
+.ws { color: var(--muted); opacity: 0.85; }
+.chips.small .chip { font-size: 13px; padding: 2px 5px; }
+
+.stats { display: flex; flex-wrap: wrap; gap: 20px; }
+.stat { display: flex; flex-direction: column; }
+.stat b { font-family: var(--font-mono); font-size: 22px; font-variant-numeric: tabular-nums; }
+.stat span { font-size: 12px; color: var(--muted); }
+
+.idarr { font-family: var(--font-mono); font-size: 14px; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 12px; overflow-x: auto; line-height: 1.9; word-break: break-word; }
+.idarr span { padding: 1px 4px; border-radius: 4px; }
+.check { font-size: 14px; }
+.check b { color: var(--accent); }
+
+/* heatmap */
+.heat-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 8px; padding: 10px; background: var(--bg); }
+.heat { display: grid; grid-template-columns: 84px 1fr; gap: 2px 8px; min-width: 520px; }
+.heat .lab { font-size: 12.5px; white-space: pre; overflow: hidden; text-overflow: ellipsis; text-align: right; line-height: 14px; }
+.heat .cells { display: grid; grid-template-columns: repeat(48, 1fr); gap: 1px; }
+.heat .cells i { display: block; height: 14px; border-radius: 2px; }
+.legend { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--muted); }
+.legend .bar { width: 120px; height: 10px; border-radius: 3px; background: linear-gradient(90deg, rgb(var(--neg-rgb)), var(--bg), rgb(var(--pos-rgb))); border: 1px solid var(--line); }
+
+/* attention */
+.attn .chip { cursor: pointer; background: var(--bg); border-color: var(--line); }
+.attn .chip .pct { font-family: var(--font-mono); font-size: 10.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.attn .chip.focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+.attn .chip.masked { opacity: 0.35; cursor: pointer; }
+.slider { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.slider input { width: min(320px, 100%); accent-color: var(--accent); }
+.slider output { font-family: var(--font-mono); font-size: 14px; min-width: 7ch; }
+
+/* output bars */
+.bars { display: flex; flex-direction: column; gap: 6px; }
+.bar-row { display: grid; grid-template-columns: 90px 1fr 64px 56px; gap: 10px; align-items: center; font-size: 14px; }
+.bar-row .tk { text-align: right; white-space: pre; }
+.bar-row .track { height: 18px; background: var(--bg); border-radius: 4px; overflow: hidden; border: 1px solid var(--line); }
+.bar-row .fill { height: 100%; background: rgb(var(--accent-rgb) / 0.75); transition: width 0.25s ease; }
+.bar-row .p { font-family: var(--font-mono); font-variant-numeric: tabular-nums; text-align: right; }
+.bar-row .lg { font-family: var(--font-mono); font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.bar-head { font-size: 11px; color: var(--muted); letter-spacing: 0.06em; }
+.formula { font-family: var(--font-mono); font-size: 13px; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; overflow-x: auto; }
+
+/* loop */
+.loop { display: flex; flex-direction: column; gap: 0; max-width: 640px; }
+.loop .pills { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: 13px; }
+.loop .pill { border: 1px solid var(--line); border-radius: 999px; padding: 2px 10px; background: var(--bg); }
+.loop .back { margin-top: 6px; border: 1.5px dashed var(--accent); border-top: none; border-radius: 0 0 12px 12px; height: 18px; position: relative; }
+.loop .back-label { font-size: 12.5px; color: var(--accent); margin-top: 4px; }
+
+/* experiment */
+.variants { display: flex; flex-direction: column; gap: 12px; }
+.variant { display: grid; grid-template-columns: 170px 1fr; gap: 14px; padding-block: 12px; border-top: 1px solid var(--line); }
+.variant:first-child { border-top: none; }
+.variant .meta { display: flex; flex-direction: column; gap: 4px; }
+.variant .cnt { font-family: var(--font-mono); font-size: 20px; font-variant-numeric: tabular-nums; }
+.variant .mini { height: 6px; background: var(--bg); border-radius: 3px; overflow: hidden; border: 1px solid var(--line); }
+.variant .mini i { display: block; height: 100%; background: rgb(var(--accent-rgb) / 0.7); }
+.variant .chips { min-width: 0; }
+ul.takeaways { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; max-width: 70ch; }
+
+@media (max-width: 640px) {
+  .wrap { padding-inline: 16px; padding-block: 24px 60px; }
+  .step { padding: 16px; }
+  .bar-row { grid-template-columns: 64px 1fr 56px; }
+  .bar-row .lg { display: none; }
+  .variant { grid-template-columns: 1fr; gap: 8px; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; scroll-behavior: auto !important; } }
+</style>
+
+<div class="wrap">
+  <header class="hero">
+    <p class="eyebrow">語言模型推論・互動示範</p>
+    <h1>一段文字，怎麼變成下一個字</h1>
+    <p class="lede">在下面輸入任何文字，下面每一步都會即時更新。你會看到模型實際拿到的是什麼、它在裡面做了什麼，以及回答是怎麼一個 token 一個 token 長出來的。</p>
+    <div class="input-card">
+      <label for="prompt">你的 PROMPT</label>
+      <textarea id="prompt" rows="3"></textarea>
+      <div class="row" id="presets"></div>
+      <p class="tok-status" id="tokStatus"></p>
+    </div>
+  </header>
+
+  <div class="flow-wrap">
+    <nav class="flow" aria-label="流程總覽">
+      <a href="#s1"><span class="n">1</span><span class="t">切成 token</span><span class="s">文字 → 片段</span></a><span class="arrow">→</span>
+      <a href="#s2"><span class="n">2</span><span class="t">換成編號</span><span class="s">片段 → 整數</span></a><span class="arrow">→</span>
+      <a href="#s3"><span class="n">3</span><span class="t">查表變向量</span><span class="s">整數 → 向量</span></a><span class="arrow">→</span>
+      <a href="#s4"><span class="n">4</span><span class="t">Transformer</span><span class="s">向量 × 32 層</span></a><span class="arrow">→</span>
+      <a href="#s5"><span class="n">5</span><span class="t">預測下一個</span><span class="s">向量 → 機率</span></a><span class="arrow">→</span>
+      <a href="#s6"><span class="n">6</span><span class="t">接回去重複</span><span class="s">↺ 回到 1</span></a>
+    </nav>
+  </div>
+
+  <section class="step" id="s1">
+    <div class="step-head"><span class="num">1</span><div><h2>切成 token</h2><p class="shape">"文字" → ["片", "段", …]</p></div></div>
+    <div class="step-body">
+      <p>Tokenizer 把文字切成詞表裡有的片段。空格（顯示成 <span class="ws">·</span>）、換行（<span class="ws">↵</span>）和標點<b>都是 token</b>，一個都不會被丟掉。有些中文字會被切成 2 到 3 個位元組片段，標成 1/2、2/2。</p>
+      <div class="chips" id="chips"></div>
+      <div class="stats" id="stats"></div>
+      <p class="note" id="tokNote"></p>
+    </div>
+  </section>
+
+  <section class="step" id="s2">
+    <div class="step-head"><span class="num">2</span><div><h2>換成編號</h2><p class="shape">["片", "段"] → [12345, 678]</p></div></div>
+    <div class="step-body">
+      <p>每個片段換成它在詞表裡的編號。從這一步開始，模型手上只有這串整數。沒有「格式」或「排版」這種另外的東西，格式就是這串整數的一部分。</p>
+      <div class="idarr" id="idarr"></div>
+      <p class="check" id="roundtrip"></p>
+    </div>
+  </section>
+
+  <section class="step" id="s3">
+    <div class="step-head"><span class="num">3</span><div><h2>查表變向量（Embedding）</h2><p class="shape">12345 → [0.12, −0.80, 0.33, …]</p></div></div>
+    <div class="step-body">
+      <p>每個編號查表，換成一個向量。真實模型的向量有幾千維，這裡只畫 48 維，每一格是一個數字。同一個 token 不管出現在哪裡，查到的都是<b>同一個向量</b>。所以這一步還不知道上下文，只知道「這是哪個片段」。位置資訊（第幾個 token）也會在這附近加進去。</p>
+      <div class="legend"><span>負</span><span class="bar"></span><span>正</span></div>
+      <div class="heat-wrap"><div class="heat" id="heat0"></div></div>
+      <p class="note" id="dupNote"></p>
+    </div>
+  </section>
+
+  <section class="step" id="s4">
+    <div class="step-head"><span class="num">4</span><div><h2>Transformer：一層一層混合上下文</h2><p class="shape">向量 → Attention → MLP → … × 32 層</p></div></div>
+    <div class="step-body">
+      <p><b>Attention</b> 讓每個 token 回頭看前面的 token，決定要從誰那裡拿多少資訊，混進自己的向量。<b>點任一個 token</b>，看它在注意誰。它只能看前面，看不到後面，因為後面的字還沒產生。</p>
+      <div class="chips attn" id="attn"></div>
+      <p class="small muted" id="attnCap"></p>
+      <p>每一層都重複這件事，再加上 MLP 做非線性轉換。拖動滑桿，看向量從第 0 層（剛查表）到第 32 層怎麼被上下文改變。到了後面幾層，相同的 token 在不同位置會變成不同的向量。</p>
+      <div class="slider"><label for="layer">層數</label><input type="range" id="layer" min="0" max="32" value="16"><output id="layerOut"></output></div>
+      <div class="heat-wrap"><div class="heat" id="heatL"></div></div>
+      <p class="note">這一步的注意力權重和向量數值是依原理示意計算的，不是從真實模型取出的。真實模型每層有幾十個 attention head，各自注意不同的關係。</p>
+    </div>
+  </section>
+
+  <section class="step" id="s5">
+    <div class="step-head"><span class="num">5</span><div><h2>預測下一個 token</h2><p class="shape">最後一個向量 → 每個 token 的分數 → 機率</p></div></div>
+    <div class="step-body">
+      <p>只取<b>最後一個位置</b>的向量，拿它對詞表裡每一個 token（約 10 萬個）打分數，叫做 logit。再用 softmax 把分數轉成機率，最後依機率抽出一個。下面列出分數最高的幾個。</p>
+      <div class="formula">P(token) = exp(logit / T) ÷ Σ exp(logit / T)　　T = temperature</div>
+      <div class="slider"><label for="temp">Temperature</label><input type="range" id="temp" min="0.1" max="2" step="0.1" value="0.8"><output id="tempOut"></output></div>
+      <p class="small muted">溫度低：機率集中在最高的那個，回答穩定。溫度高：機率攤平，回答比較隨機。</p>
+      <div class="bars" id="bars"></div>
+      <div class="row"><button class="primary" id="nextBtn">抽出下一個 token</button><span class="small muted" id="pickNote"></span></div>
+      <p class="note">候選字和分數是示意，不是真實模型輸出。真實模型對全部詞表都會給分數。</p>
+    </div>
+  </section>
+
+  <section class="step" id="s6">
+    <div class="step-head"><span class="num">6</span><div><h2>接回去，整個重來一次</h2><p class="shape">序列 + 新 token → 回到第 1 步</p></div></div>
+    <div class="step-body">
+      <p>抽出來的 token 接到序列尾端，然後<b>整個流程從頭再跑一次</b>，只為了再多產生一個 token。AI 的回答就是這樣一個一個長出來的，直到抽到「結束」token 為止。加了框的是模型自己產生的部分。</p>
+      <div class="loop" aria-hidden="true">
+        <div class="pills"><span class="pill">切 token</span>→<span class="pill">編號</span>→<span class="pill">向量</span>→<span class="pill">32 層</span>→<span class="pill">機率</span>→<span class="pill">抽一個</span></div>
+        <div class="back"></div>
+        <div class="back-label">↺ 新 token 接到尾端，再跑一次</div>
+      </div>
+      <div class="chips" id="seq"></div>
+      <div class="stats" id="genStats"></div>
+      <div class="row"><button class="primary" id="autoBtn">自動生成到結束</button><button id="next2Btn">只產生一個</button><button id="resetBtn">清除生成結果</button></div>
+    </div>
+  </section>
+
+  <section class="step" id="s7">
+    <div class="step-head"><span class="num">+</span><div><h2>格式實驗：同樣的資訊，不同寫法</h2><p class="shape">空格、標點、JSON 到底有沒有被「壓掉」？</p></div></div>
+    <div class="step-body">
+      <p>下面六種寫法表達同一件事。看它們各自被切成什麼、花了多少 token。</p>
+      <div class="variants" id="variants"></div>
+      <div class="key">
+        <ul class="takeaways">
+          <li><b>沒有被壓掉。</b>空格、換行、標點、括號全都是 token，模型看得到每一個。</li>
+          <li><b>模型不會解析 JSON。</b>它看到的是 <span class="mono">{</span>、<span class="mono">"name</span>、<span class="mono">":</span> 這些符號片段。看得懂，是因為訓練時看過大量 JSON，學會了這些符號的模式。</li>
+          <li><b>格式有用，因為人類用格式表達結構，模型從人類的文字學會了這件事。</b>但多餘的空格和引號會多花 token，效果卻差不多。</li>
+          <li><b>實務上：</b>指示用自然語言寫清楚；要給的資料用 JSON、XML 標籤或條列包起來，讓界線清楚就好。</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+</div>
+
+<script>
+(function () {
+  const $ = s => document.querySelector(s);
+  const D = 48, LAYERS = 32, MAXV = 40, END = '<|end|>', BAD = String.fromCharCode(0xFFFD);
+
+  /* ---------- tokenizer ---------- */
+  function hashStr(str) { let h = 2166136261; for (const c of str) { h ^= c.codePointAt(0); h = Math.imul(h, 16777619); } return h >>> 0; }
+  function makeFallback() {
+    const vocab = new Map(), rev = {};
+    return {
+      real: false,
+      encode(s) {
+        const parts = s.match(/ ?[A-Za-z]+| ?\d{1,3}|[㐀-鿿]|\s+|[^\sA-Za-z\d㐀-鿿]/g) || [];
+        return parts.map(p => { if (!vocab.has(p)) { const id = 1000 + hashStr(p) % 98000; vocab.set(p, id); rev[id] = p; } return vocab.get(p); });
+      },
+      decode(ids) { return ids.map(i => rev[i] ?? '').join(''); }
+    };
+  }
+  let enc = null;
+  try {
+    const g = window.GPTTokenizer_cl100k_base;
+    if (g && typeof g.encode === 'function') { enc = { real: true, encode: s => g.encode(s), decode: ids => g.decode(ids) }; enc.encode('test'); }
+  } catch (e) { enc = null; }
+  if (!enc) enc = makeFallback();
+
+  function safeEncode(s) { try { return enc.encode(s); } catch (e) { return enc.encode(s.replace(/<\|/g, '< |')); } }
+  function segment(ids) {
+    const out = []; let i = 0;
+    while (i < ids.length) {
+      const s = enc.decode([ids[i]]);
+      if (!s.includes(BAD)) { out.push({ id: ids[i], text: s }); i++; continue; }
+      let txt = null, j = i + 1;
+      for (; j <= Math.min(ids.length, i + 4); j++) { const t = enc.decode(ids.slice(i, j)); if (!t.includes(BAD)) { txt = t; break; } }
+      if (txt === null) { out.push({ id: ids[i], text: '?', part: 'byte' }); i++; continue; }
+      const n = j - i;
+      for (let k = 0; k < n; k++) out.push({ id: ids[i + k], text: txt, part: (k + 1) + '/' + n });
+      i = j;
+    }
+    return out;
+  }
+
+  /* ---------- helpers ---------- */
+  function esc(s) { return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+  function vis(s) {
+    if (s === '') return '∅';
+    return esc(s).replace(/ /g, '<span class="ws">·</span>').replace(/\n/g, '<span class="ws">↵</span>').replace(/\t/g, '<span class="ws">→</span>');
+  }
+  function mulberry32(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+  const clamp = x => Math.max(-1, Math.min(1, x));
+  function embed(seg) {
+    const seed = seg.special ? 7 : seg.id;
+    const r = mulberry32(seed * 2654435761 >>> 0);
+    const v = []; for (let k = 0; k < D; k++) v.push(clamp((r() + r() + r() - 1.5) * 0.95));
+    return v;
+  }
+  function softmax(arr, T) { const m = Math.max(...arr.map(x => x / T)); const e = arr.map(x => Math.exp(x / T - m)); const s = e.reduce((a, b) => a + b, 0); return e.map(x => x / s); }
+  function attn(vs, i) {
+    const sc = [];
+    for (let j = 0; j <= i; j++) {
+      let d = 0; for (let k = 0; k < D; k++) d += vs[i][k] * vs[j][k];
+      sc.push(d / Math.sqrt(D) * 1.6 + 1.3 * Math.exp(-(i - j) / 2.5) + (j === 0 ? 0.9 : 0));
+    }
+    return softmax(sc, 1);
+  }
+  function ctx(vs, l) {
+    const a = l / LAYERS;
+    return vs.map((v, i) => {
+      const w = attn(vs, i); const r = mulberry32(i * 7919 + l * 104729 + 1);
+      return v.map((x, k) => { let m = 0; for (let j = 0; j <= i; j++) m += w[j] * vs[j][k]; return clamp((1 - 0.75 * a) * x + 0.75 * a * m * 1.6 + 0.35 * a * (r() * 2 - 1)); });
+    });
+  }
+  function cellColor(x) { const a = Math.min(1, Math.abs(x)) * 0.95; return x >= 0 ? `rgb(var(--pos-rgb) / ${a.toFixed(2)})` : `rgb(var(--neg-rgb) / ${a.toFixed(2)})`; }
+  function chipHTML(s, i, opts = {}) {
+    const cls = ['chip', s.special ? 'special' : 'c' + (i % 6), s.gen ? 'gen' : ''].join(' ');
+    const sup = s.part ? `<sup>${s.part}</sup>` : '';
+    const idLine = opts.ids ? `<span class="id">${s.special ? 'END' : s.id}</span>` : '';
+    return `<span class="${cls}" title="token id ${s.special ? 'END' : s.id}"><span>${vis(s.text)}${sup}</span>${idLine}</span>`;
+  }
+
+  /* ---------- presets & scripted continuations (illustrative) ---------- */
+  const PRESETS = {
+    zh: { label: '中文句子', text: '今天天氣很好，我們一起去', script: [
+      [['公園', 4.2], ['海邊', 3.6], ['爬山', 3.3], ['吃飯', 2.9], ['散步', 2.7], ['看電影', 2.2]],
+      [['散步', 3.9], ['走走', 3.5], ['野餐', 3.0], ['玩', 2.6], ['吧', 2.0], ['，', 1.4]],
+      [['吧', 4.0], ['。', 3.2], ['！', 2.6], ['，', 2.1], ['好', 1.2], ['嗎', 1.0]],
+      [['！', 3.4], ['。', 3.3], ['\n', 1.8], ['～', 1.5], [END, 1.2], ['，', 0.8]],
+      [[END, 4.5], ['\n', 2.6], ['我', 1.4], ['今天', 1.0], ['然後', 0.8], ['你', 0.6]] ] },
+    en: { label: 'English', text: 'The cat sat on the', script: [
+      [[' mat', 4.6], [' floor', 3.9], [' sofa', 3.4], [' bed', 3.1], [' table', 2.7], [' roof', 2.2]],
+      [['.', 4.1], [' and', 3.0], [',', 2.8], [' all', 1.9], [' for', 1.6], ['\n', 1.2]],
+      [[END, 3.6], [' It', 3.2], [' The', 2.6], ['\n', 2.4], [' She', 1.5], [' He', 1.4]] ] },
+    json: { label: 'JSON', text: '{"name": "Alice", "age": ', script: [
+      [['30', 3.6], ['25', 3.4], ['28', 3.1], ['"', 2.0], ['null', 1.2], ['1', 1.0]],
+      [[',', 4.3], ['}', 3.8], ['\n', 1.5], [' ', 0.9], ['.', 0.6], ['0', 0.4]],
+      [[' "', 4.4], ['\n', 2.8], ['}', 1.6], [' ', 1.0], ['"', 0.9], [',', 0.4]],
+      [['city', 3.9], ['email', 3.1], ['job', 2.6], ['country', 2.3], ['id', 1.8], ['name', 0.9]],
+      [['":', 4.8], ['"', 2.1], ['_', 1.2], ['":"', 1.0], ['s', 0.7], [' ', 0.3]],
+      [[' "', 4.6], [' null', 1.8], [' ', 1.2], ['"', 1.0], [' [', 0.7], [' {', 0.5]],
+      [['Taipei', 3.4], ['New', 3.0], ['London', 2.9], ['Tokyo', 2.6], ['Paris', 2.4], ['台北', 2.2]],
+      [['"}', 4.2], ['",', 3.1], ['"\n', 2.0], ['"', 1.6], [' City', 1.0], ['}', 0.4]],
+      [[END, 4.6], ['\n', 2.2], [',', 1.1], [' ', 0.8], ['}', 0.5], ['`', 0.3]] ] },
+    spaces: { label: '加很多空格', text: '今天   天氣  很好 ，  我們  一起  去', script: null }
+  };
+  const GEN_ZH = [['的', 2.4], ['，', 2.2], ['。', 2.0], ['是', 1.7], ['了', 1.5], ['我', 1.2]];
+  const GEN_EN = [[' the', 2.4], ['.', 2.2], [',', 2.0], [' and', 1.8], [' to', 1.5], [' of', 1.3]];
+
+  const state = { preset: 'zh', gen: [], focus: null, layer: 16, temp: 0.8, ended: false, lastPick: null, lastProb: null, auto: null };
+  const prompt = $('#prompt');
+
+  function activeScript() { const p = PRESETS[state.preset]; return p && p.script && prompt.value === p.text ? p.script : null; }
+  function candidates() {
+    const n = state.gen.length, sc = activeScript();
+    if (sc && n < sc.length) return sc[n];
+    const zh = /[㐀-鿿]/.test(prompt.value);
+    const base = (zh ? GEN_ZH : GEN_EN).map(c => c.slice());
+    const k = n - (sc ? sc.length : 0);
+    if (k >= 2) base.unshift([END, 2.0 + k * 0.7]);
+    return base.slice(0, 6);
+  }
+  function buildSeq() {
+    const segs = segment(safeEncode(prompt.value)).map(s => Object.assign(s, { gen: false }));
+    state.gen.forEach(g => {
+      if (g === END) { segs.push({ id: 'END', text: END, special: true, gen: true }); return; }
+      segment(safeEncode(g)).forEach(s => segs.push(Object.assign(s, { gen: true })));
+    });
+    return segs;
+  }
+
+  /* ---------- renderers ---------- */
+  let segs = [], view = [], vecs0 = [];
+
+  function renderTokens() {
+    const input = segs.filter(s => !s.gen);
+    $('#chips').innerHTML = input.map((s, i) => chipHTML(s, i)).join('') || '<span class="muted small">（空白）</span>';
+    const chars = [...prompt.value].length;
+    $('#stats').innerHTML = `<div class="stat"><b>${chars}</b><span>字元</span></div><div class="stat"><b>${input.length}</b><span>token</span></div><div class="stat"><b>${input.length ? (chars / input.length).toFixed(2) : '0'}</b><span>字元 / token</span></div>`;
+    const ids = input.map(s => s.id);
+    $('#idarr').innerHTML = '[ ' + input.map((s, i) => `<span class="c${i % 6}">${s.id}</span>`).join(', ') + ' ]';
+    const back = ids.length ? enc.decode(ids) : '';
+    $('#roundtrip').innerHTML = back === prompt.value
+      ? `把這串編號解碼回去：<b>和原文一字不差 ✓</b>。所以 tokenizer 是無損的，沒有任何東西被「壓掉」。`
+      : `解碼結果與原文略有差異（示意 tokenizer）。`;
+  }
+
+  function heatRows(vs, list) {
+    return list.map((s, i) => `<span class="lab" title="${esc(s.text)}">${vis(s.text.length > 8 ? s.text.slice(0, 8) + '…' : s.text)}${s.part ? '<sup class="muted"> ' + s.part + '</sup>' : ''}</span><span class="cells">${vs[i].map(x => `<i style="background:${cellColor(x)}"></i>`).join('')}</span>`).join('');
+  }
+
+  function renderEmbed() {
+    $('#heat0').innerHTML = view.length ? heatRows(vecs0, view) : '';
+    const counts = {};
+    view.forEach(s => { if (!s.special) counts[s.id] = (counts[s.id] || 0) + 1; });
+    const dup = view.find(s => !s.special && counts[s.id] > 1);
+    const trimmed = segs.length > MAXV ? `（序列較長，只畫最後 ${MAXV} 個 token。）` : '';
+    $('#dupNote').innerHTML = (dup
+      ? `「${vis(dup.text)}」出現了 ${counts[dup.id]} 次，它們的那幾列<b>完全一樣</b>。上下文要到第 4 步才會加進來。`
+      : `試著輸入重複的字（例如「好好好」），會看到重複 token 的列完全一樣。`) + trimmed;
+  }
+
+  function renderAttn() {
+    if (!view.length) { $('#attn').innerHTML = ''; $('#attnCap').textContent = ''; $('#heatL').innerHTML = ''; return; }
+    const f = state.focus == null || state.focus >= view.length ? view.length - 1 : state.focus;
+    const w = attn(vecs0, f); const mx = Math.max(...w);
+    $('#attn').innerHTML = view.map((s, i) => {
+      const masked = i > f; const a = masked ? 0 : (w[i] / mx) * 0.75;
+      const bg = masked ? '' : `background: rgb(var(--attn-rgb) / ${a.toFixed(2)});`;
+      return `<span class="chip ${i === f ? 'focus' : ''} ${masked ? 'masked' : ''}" data-i="${i}" role="button" tabindex="0" style="${bg}"><span>${vis(s.text)}${s.part ? '<sup>' + s.part + '</sup>' : ''}</span><span class="pct">${masked ? '—' : Math.round(w[i] * 100) + '%'}</span></span>`;
+    }).join('');
+    const top = w.map((x, i) => [x, i]).sort((a, b) => b[0] - a[0]).slice(0, 3).map(([x, i]) => `「${vis(view[i].text)}」${Math.round(x * 100)}%`).join('、');
+    $('#attnCap').innerHTML = `目前選的是「${vis(view[f].text)}」。它注意最多的是 ${top}。灰掉的 token 在它後面，看不到。`;
+    $('#layerOut').textContent = `第 ${state.layer} 層`;
+    $('#heatL').innerHTML = heatRows(ctx(vecs0, state.layer), view);
+  }
+
+  function renderOut() {
+    const c = candidates(); const p = softmax(c.map(x => x[1]), state.temp);
+    $('#tempOut').textContent = 'T = ' + state.temp.toFixed(1);
+    $('#bars').innerHTML = `<div class="bar-row bar-head"><span class="tk">候選 token</span><span></span><span class="p">機率</span><span class="lg">logit</span></div>` +
+      c.map((x, i) => `<div class="bar-row"><span class="tk">${x[0] === END ? '<span class="chip special">END</span>' : vis(x[0])}</span><span class="track"><span class="fill" style="width:${(p[i] * 100).toFixed(1)}%; display:block"></span></span><span class="p">${(p[i] * 100).toFixed(1)}%</span><span class="lg">${x[1].toFixed(1)}</span></div>`).join('');
+    $('#pickNote').innerHTML = state.ended ? '已產生結束 token，生成停止。' :
+      state.lastPick != null ? `上一步抽到「${state.lastPick === END ? 'END' : vis(state.lastPick)}」（當時機率 ${(state.lastProb * 100).toFixed(1)}%）` : '';
+    $('#nextBtn').disabled = state.ended; $('#next2Btn').disabled = state.ended; $('#autoBtn').disabled = state.ended;
+  }
+
+  function renderSeq() {
+    $('#seq').innerHTML = segs.map((s, i) => chipHTML(s, i)).join('');
+    const nGen = state.gen.length; const inLen = segs.filter(s => !s.gen).length;
+    $('#genStats').innerHTML = `<div class="stat"><b>${inLen}</b><span>輸入 token</span></div><div class="stat"><b>${segs.length - inLen}</b><span>生成 token</span></div><div class="stat"><b>${nGen}</b><span>完整跑過 1→5 的次數</span></div>`;
+  }
+
+  function renderAll() {
+    segs = buildSeq();
+    view = segs.slice(-MAXV);
+    vecs0 = view.map(embed);
+    renderTokens(); renderEmbed(); renderAttn(); renderOut(); renderSeq();
+  }
+
+  /* ---------- generation ---------- */
+  function step() {
+    if (state.ended) return false;
+    const c = candidates(); const p = softmax(c.map(x => x[1]), state.temp);
+    let k = 0;
+    if (state.temp <= 0.15) { k = p.indexOf(Math.max(...p)); }
+    else { let r = Math.random(), acc = 0; for (k = 0; k < p.length; k++) { acc += p[k]; if (r <= acc) break; } k = Math.min(k, p.length - 1); }
+    state.gen.push(c[k][0]); state.lastPick = c[k][0]; state.lastProb = p[k];
+    if (c[k][0] === END || state.gen.length >= 30) state.ended = true;
+    state.focus = null;
+    renderAll();
+    return !state.ended;
+  }
+  function stopAuto() { if (state.auto) { clearInterval(state.auto); state.auto = null; $('#autoBtn').textContent = '自動生成到結束'; } }
+  function resetGen() { stopAuto(); state.gen = []; state.ended = false; state.lastPick = null; state.focus = null; renderAll(); }
+
+  /* ---------- wiring ---------- */
+  const presetBox = $('#presets');
+  presetBox.innerHTML = '<span class="small muted">範例：</span>' + Object.entries(PRESETS).map(([k, p]) => `<button class="preset" data-k="${k}" aria-pressed="${k === state.preset}">${esc(p.label)}</button>`).join('');
+  presetBox.addEventListener('click', e => {
+    const b = e.target.closest('button[data-k]'); if (!b) return;
+    state.preset = b.dataset.k; prompt.value = PRESETS[state.preset].text;
+    presetBox.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+    resetGen();
+  });
+  let t = null;
+  prompt.addEventListener('input', () => { clearTimeout(t); t = setTimeout(resetGen, 120); });
+  $('#attn').addEventListener('click', e => { const c = e.target.closest('[data-i]'); if (!c) return; state.focus = +c.dataset.i; renderAttn(); });
+  $('#attn').addEventListener('keydown', e => { if (e.key !== 'Enter' && e.key !== ' ') return; const c = e.target.closest('[data-i]'); if (!c) return; e.preventDefault(); state.focus = +c.dataset.i; renderAttn(); });
+  $('#layer').addEventListener('input', e => { state.layer = +e.target.value; renderAttn(); });
+  $('#temp').addEventListener('input', e => { state.temp = +e.target.value; renderOut(); });
+  $('#nextBtn').addEventListener('click', () => { stopAuto(); step(); });
+  $('#next2Btn').addEventListener('click', () => { stopAuto(); step(); });
+  $('#resetBtn').addEventListener('click', resetGen);
+  $('#autoBtn').addEventListener('click', () => {
+    if (state.auto) { stopAuto(); return; }
+    $('#autoBtn').textContent = '停止';
+    state.auto = setInterval(() => { if (!step()) stopAuto(); }, 650);
+  });
+
+  $('#tokStatus').textContent = enc.real
+    ? 'Tokenizer：OpenAI 公開的 cl100k 詞表（真實切法）'
+    : 'Tokenizer：無法載入真實詞表，改用簡化的示意切法';
+  $('#tokNote').textContent = enc.real
+    ? '這裡用的是 OpenAI 公開的 cl100k 詞表（GPT-4 使用）。Claude 用自己的 tokenizer，切法和數量會不同，但原理一樣：文字先被切成片段，每個片段對應一個編號。'
+    : '真實詞表沒有載入成功，這裡用簡化規則示意：英文一個字一片、中文一個字一片、空白和標點各自一片。真實 tokenizer 切得更細緻，但原理一樣。';
+
+  /* ---------- format experiment ---------- */
+  const VARIANTS = [
+    ['自然語言', '使用者叫 Alice，30 歲，住在台北。'],
+    ['自然語言 + 多餘空格', '使用者   叫  Alice ，  30 歲 ，  住在台北 。'],
+    ['條列', '- 名字：Alice\n- 年齡：30\n- 城市：台北'],
+    ['XML 標籤', '<name>Alice</name>\n<age>30</age>\n<city>台北</city>'],
+    ['JSON（壓縮）', '{"name":"Alice","age":30,"city":"台北"}'],
+    ['JSON（有排版）', '{\n  "name": "Alice",\n  "age": 30,\n  "city": "台北"\n}']
+  ];
+  const vs = VARIANTS.map(([l, s]) => [l, segment(safeEncode(s))]);
+  const vmax = Math.max(...vs.map(v => v[1].length));
+  $('#variants').innerHTML = vs.map(([l, sg]) => `<div class="variant"><div class="meta"><h3>${esc(l)}</h3><span class="cnt">${sg.length} <span class="small muted">tokens</span></span><span class="mini"><i style="width:${(sg.length / vmax * 100).toFixed(0)}%"></i></span></div><div class="chips small">${sg.map((s, i) => chipHTML(s, i)).join('')}</div></div>`).join('');
+
+  prompt.value = PRESETS[state.preset].text;
+  renderAll();
+})();
+</script>

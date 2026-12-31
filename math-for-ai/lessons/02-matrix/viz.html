@@ -1,0 +1,369 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>矩陣運算展示</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@700;900&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+:root{
+  --bg:#f2f4f7; --surface:#ffffff; --ink:#18212c; --muted:#5a6676; --line:#d9dfe7;
+  --grid:#e3e8ee; --axis:#97a3b2;
+  --a:#2563c9; --b:#d35a22; --good:#1f8a5b; --hl:#fff4c7;
+  --f-display:"Noto Serif TC","Songti TC",serif;
+  --f-body:"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
+  --f-mono:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#11151b; --surface:#181e26; --ink:#e3e8ef; --muted:#93a0b1; --line:#2a333f;
+  --grid:#222a35; --axis:#4d5a6b; --a:#6fa3ff; --b:#ff8a52; --good:#4cc78f; --hl:#3a3418;
+  color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#11151b; --surface:#181e26; --ink:#e3e8ef; --muted:#93a0b1; --line:#2a333f;
+  --grid:#222a35; --axis:#4d5a6b; --a:#6fa3ff; --b:#ff8a52; --good:#4cc78f; --hl:#3a3418;
+  color-scheme:dark}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:15px;line-height:1.7}
+.wrap{max-width:1080px;margin:0 auto;padding-inline:16px;padding-block:40px 64px;display:flex;flex-direction:column;gap:56px}
+header{display:flex;flex-direction:column;gap:10px;max-width:68ch}
+.eyebrow{font-family:var(--f-mono);font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+h1{font-family:var(--f-display);font-weight:900;font-size:clamp(28px,4.6vw,42px);line-height:1.2;margin:0;text-wrap:balance}
+h2{font-family:var(--f-display);font-weight:700;font-size:24px;margin:0;text-wrap:balance}
+p{margin:0;max-width:68ch}
+.lead{color:var(--muted);font-size:16px}
+section{display:flex;flex-direction:column;gap:18px}
+.lab{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:24px;align-items:start}
+@media (max-width:780px){.lab{grid-template-columns:1fr}}
+.stage{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:8px;position:relative}
+canvas{display:block;width:100%;aspect-ratio:1/1;touch-action:none}
+#cv1{cursor:crosshair}
+.hint{position:absolute;left:16px;bottom:12px;font-size:12px;color:var(--muted);pointer-events:none}
+.panel{display:flex;flex-direction:column;gap:16px;min-width:0}
+.k{font-family:var(--f-mono);font-variant-numeric:tabular-nums}
+.ca{color:var(--a);font-weight:500}.cb{color:var(--b);font-weight:500}.cg{color:var(--good);font-weight:500}
+.calc{font-family:var(--f-mono);font-size:13.5px;line-height:1.9;border-left:2px solid var(--line);padding-left:14px;overflow-x:auto;white-space:nowrap;font-variant-numeric:tabular-nums}
+.calc .lbl{display:inline-block;min-width:6.5em;color:var(--muted)}
+.big{display:flex;gap:28px;flex-wrap:wrap}
+.big div{display:flex;flex-direction:column}
+.big .num{font-family:var(--f-mono);font-size:30px;font-weight:500;font-variant-numeric:tabular-nums;line-height:1.2}
+.big .cap{font-size:12px;color:var(--muted);letter-spacing:.06em}
+.note{font-size:14px;color:var(--muted)}
+.note b{color:var(--ink);font-weight:500}
+.btns{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.btns .cap{font-size:12px;color:var(--muted);margin-right:2px}
+button,select{font:inherit;font-size:13px;padding:6px 12px;border-radius:4px;border:1px solid var(--line);background:var(--surface);color:var(--ink);cursor:pointer}
+button:hover,select:hover{border-color:var(--axis)}
+button[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--a);outline-offset:2px}
+input[type=number]{width:4.4em;font-family:var(--f-mono);font-size:14px;font-variant-numeric:tabular-nums;padding:5px 4px;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:3px;text-align:center}
+.matrow{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.mat{display:inline-grid;gap:5px 6px;padding:5px 8px;border-left:2px solid var(--ink);border-right:2px solid var(--ink);border-radius:7px;vertical-align:middle}
+.mat.sm{font-family:var(--f-mono);font-size:13px;font-variant-numeric:tabular-nums;gap:0 12px;padding:2px 8px;text-align:right}
+#m1 input:nth-child(odd){border-color:var(--a);color:var(--a)}
+#m1 input:nth-child(even){border-color:var(--b);color:var(--b)}
+.mm{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.mm .op{font-family:var(--f-mono);font-size:20px;color:var(--muted)}
+.mm figure{margin:0;display:flex;flex-direction:column;gap:4px;align-items:center}
+.mm figcaption{font-family:var(--f-mono);font-size:12px;color:var(--muted)}
+.mm input.on{background:var(--hl);border-color:var(--a)}
+#mB input.on{border-color:var(--b)}
+.rc{min-width:4.4em;font-family:var(--f-mono);font-variant-numeric:tabular-nums;padding:5px 4px;text-align:center}
+.rc.on{background:var(--hl);border-color:var(--good);outline:1px solid var(--good)}
+.dims{display:flex;gap:14px;flex-wrap:wrap;align-items:center;font-size:13px;color:var(--muted)}
+.dims label{display:flex;gap:6px;align-items:center}
+.dims select{padding:4px 8px}
+.shape{font-family:var(--f-mono);font-size:14px}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media (max-width:560px){.pair{grid-template-columns:1fr}}
+.pair .stage{display:flex;flex-direction:column;gap:6px}
+.pair .cap2{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:2px 6px 4px;font-size:13px;flex-wrap:wrap}
+.verdict{font-size:14px;padding:8px 12px;border-radius:4px;border:1px solid var(--line)}
+.verdict.same{color:var(--good)}
+.verdict.diff{color:var(--b)}
+hr{border:0;border-top:1px solid var(--line);margin:0}
+.take ol{margin:0;padding-left:1.3em;display:flex;flex-direction:column;gap:8px;max-width:68ch}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <div class="eyebrow">線性代數 · 互動展示</div>
+  <h1>矩陣到底在做什麼</h1>
+  <p class="lead">矩陣不只是一格一格的數字。它是一個「把空間搬走」的動作：拉伸、旋轉、剪切、壓扁。下面三個實驗由淺到深：先看一個矩陣怎麼變換平面，再拆開矩陣乘法的每一格，最後看為什麼 AB 不等於 BA。</p>
+</header>
+
+<!-- 1. 線性變換 -->
+<section>
+  <h2>1. 一個 2×2 矩陣 = 一次空間變換</h2>
+  <p>矩陣的<b>第一行</b>（column）是 <span class="ca">î = (1,0)</span> 被送到的位置，<b>第二行</b>是 <span class="cb">ĵ = (0,1)</span> 被送到的位置。知道這兩個箭頭去哪，整個格子就跟著決定了。拖曳藍、橘箭頭的端點，或拖灰色空心點 v，看 A·v 落在哪裡。</p>
+  <div class="lab">
+    <div class="stage">
+      <canvas id="cv1" aria-label="2D 平面上的線性變換"></canvas>
+      <div class="hint">拖曳 î、ĵ 端點或空心點 v</div>
+    </div>
+    <div class="panel">
+      <div class="matrow">
+        <span class="k">A =</span>
+        <div class="mat" id="m1" style="grid-template-columns:repeat(2,auto)">
+          <input type="number" step="0.1" data-k="0" aria-label="a11">
+          <input type="number" step="0.1" data-k="1" aria-label="a12">
+          <input type="number" step="0.1" data-k="2" aria-label="a21">
+          <input type="number" step="0.1" data-k="3" aria-label="a22">
+        </div>
+        <span class="k" style="font-size:13px;color:var(--muted)">v = <span id="vtxt"></span></span>
+      </div>
+      <div class="btns" id="presets1"><span class="cap">情境</span></div>
+      <div class="btns">
+        <button id="play1">▶ 從單位矩陣播放</button>
+        <button id="eig1" aria-pressed="true">顯示特徵向量</button>
+      </div>
+      <div class="big">
+        <div><span class="num" id="det1"></span><span class="cap">det A（面積倍率）</span></div>
+        <div><span class="num" id="av1"></span><span class="cap">A · v</span></div>
+      </div>
+      <div class="calc" id="calc1"></div>
+      <p class="note" id="note1"></p>
+    </div>
+  </div>
+  <p class="note">連到實務：embedding 經過一層 <b>nn.Linear</b>，做的就是同一件事，只是從 2 維換成 768 維。權重矩陣的每一行，就是「原本第 k 個維度」被送去的方向。</p>
+</section>
+
+<hr>
+
+<!-- 2. 矩陣乘法 -->
+<section>
+  <h2>2. 矩陣乘法：每一格都是一次內積</h2>
+  <p>C = A·B 的第 i 列第 j 行，就是「A 的第 i 列」和「B 的第 j 行」做內積。所以 A 的行數必須等於 B 的列數，形狀規則是 <span class="k">(m×n)·(n×p) → (m×p)</span>。點結果矩陣的任一格看它怎麼算出來，數字都可以改。</p>
+  <div class="dims">
+    <label>m <select id="dm"></select></label>
+    <label>n <select id="dn"></select></label>
+    <label>p <select id="dp"></select></label>
+    <span class="shape" id="shape"></span>
+  </div>
+  <div class="mm">
+    <figure><div class="mat" id="mA"></div><figcaption id="capA"></figcaption></figure>
+    <span class="op">·</span>
+    <figure><div class="mat" id="mB"></div><figcaption id="capB"></figcaption></figure>
+    <span class="op">=</span>
+    <figure><div class="mat" id="mC"></div><figcaption id="capC"></figcaption></figure>
+  </div>
+  <div class="btns">
+    <button id="play2">▶ 逐格播放</button>
+    <button id="rand2">隨機數字</button>
+    <button id="eyeB">B 設為單位矩陣</button>
+  </div>
+  <div class="calc" id="calc2"></div>
+</section>
+
+<hr>
+
+<!-- 3. 順序 -->
+<section>
+  <h2>3. AB ≠ BA：順序很重要</h2>
+  <p>AB·x 的意思是「先用 B 變換 x，再用 A」，從右往左讀。挑兩個變換，看兩種順序作用在字母 F 上的結果。虛線是原本的 F。</p>
+  <div class="btns" id="selA"><span class="cap">A</span></div>
+  <div class="btns" id="selB"><span class="cap">B</span></div>
+  <div class="pair">
+    <div class="stage"><canvas id="cvAB" aria-label="AB 作用結果"></canvas><div class="cap2"><span><b class="ca">AB</b>：先 B 再 A</span><span id="mAB"></span></div></div>
+    <div class="stage"><canvas id="cvBA" aria-label="BA 作用結果"></canvas><div class="cap2"><span><b class="cb">BA</b>：先 A 再 B</span><span id="mBA"></span></div></div>
+  </div>
+  <div class="verdict" id="verdict"></div>
+</section>
+
+<hr>
+
+<section class="take">
+  <h2>帶走的三件事</h2>
+  <ol>
+    <li><b>看矩陣先看「行」</b>：每一行是一個基底向量被送去的位置。A·v = x·(第一行) + y·(第二行)。</li>
+    <li><b>乘法的每一格是內積</b>：列 · 行。形狀 (m×n)(n×p) 內側要相等；AB 是先做 B 再做 A，順序不能隨便換。</li>
+    <li><b>det 是面積倍率</b>：det = 0 代表空間被壓扁、資訊消失、沒有反矩陣。特徵向量是只被拉長、不被轉向的方向。</li>
+  </ol>
+</section>
+
+</div>
+
+<script>
+const $=s=>document.querySelector(s);
+const root=document.documentElement;
+function colors(){const s=getComputedStyle(root),g=n=>s.getPropertyValue(n).trim();
+  return{surface:g('--surface'),ink:g('--ink'),muted:g('--muted'),grid:g('--grid'),axis:g('--axis'),a:g('--a'),b:g('--b'),good:g('--good')}}
+const clean=x=>Math.abs(x)<0.005?0:x;
+const f2=x=>clean(x).toFixed(2);
+const fn=x=>{x=clean(x);return Number.isInteger(x)?String(x):x.toFixed(2)};
+const par=(s,x)=>clean(x)<0?`(${s})`:s;      // wrap negatives in parentheses
+const P2=x=>par(f2(x),x), PN=x=>par(fn(x),x);
+const mul=(X,Y)=>[X[0]*Y[0]+X[1]*Y[2],X[0]*Y[1]+X[1]*Y[3],X[2]*Y[0]+X[3]*Y[2],X[2]*Y[1]+X[3]*Y[3]];
+const smallMat=(M,f=f2)=>`<span class="mat sm" style="grid-template-columns:repeat(2,auto)"><span>${f(M[0])}</span><span>${f(M[1])}</span><span>${f(M[2])}</span><span>${f(M[3])}</span></span>`;
+
+function makeView(cv,draw){const v={cv,ctx:cv.getContext('2d'),w:0,h:0};
+  new ResizeObserver(()=>{const r=cv.getBoundingClientRect(),d=devicePixelRatio||1;
+    cv.width=Math.round(r.width*d);cv.height=Math.round(r.height*d);v.w=r.width;v.h=r.height;
+    v.ctx.setTransform(d,0,0,d,0,0);draw()}).observe(cv);return v}
+
+function arrow(ctx,x0,y0,x1,y1,col,w=2.6){const dx=x1-x0,dy=y1-y0,L=Math.hypot(dx,dy);if(L<1)return;
+  const ux=dx/L,uy=dy/L,h=Math.min(12,L*.45);ctx.strokeStyle=col;ctx.fillStyle=col;ctx.lineWidth=w;ctx.lineCap='round';
+  ctx.beginPath();ctx.moveTo(x0,y0);ctx.lineTo(x1-ux*h*.8,y1-uy*h*.8);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x1-ux*h-uy*h*.5,y1-uy*h+ux*h*.5);ctx.lineTo(x1-ux*h+uy*h*.5,y1-uy*h-ux*h*.5);ctx.closePath();ctx.fill()}
+
+// draws original grid + transformed grid; returns coordinate helpers
+function plane(v,R,M,col){const {ctx,w,h}=v,sc=w/(2*R);
+  const P=(x,y)=>[w/2+x*sc,h/2-y*sc],T=(x,y)=>P(M[0]*x+M[1]*y,M[2]*x+M[3]*y);
+  const seg=(p,q)=>{ctx.moveTo(p[0],p[1]);ctx.lineTo(q[0],q[1])};
+  ctx.clearRect(0,0,w,h);ctx.lineWidth=1;ctx.strokeStyle=col.grid;ctx.beginPath();
+  const n=Math.ceil(R);for(let i=-n;i<=n;i++){seg(P(i,-R-1),P(i,R+1));seg(P(-R-1,i),P(R+1,i))}ctx.stroke();
+  const N=24;ctx.strokeStyle=col.axis;ctx.globalAlpha=.6;ctx.beginPath();
+  for(let i=-N;i<=N;i++){seg(T(i,-N),T(i,N));seg(T(-N,i),T(N,i))}ctx.stroke();ctx.globalAlpha=1;
+  ctx.strokeStyle=col.muted;ctx.lineWidth=1.4;ctx.beginPath();seg(T(-N,0),T(N,0));seg(T(0,-N),T(0,N));ctx.stroke();
+  return{P,T,sc}}
+function poly(ctx,pts){ctx.beginPath();pts.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));ctx.closePath()}
+
+/* ---------- 1. linear transform ---------- */
+const R1=4.5;
+let M=[1,1,0,1], from=[1,0,0,1], t=1, vv=[1.5,1], showEig=true, drag=null, anim=null;
+const cv1=$('#cv1'), view1=makeView(cv1,draw1);
+const Mt=()=>from.map((x,i)=>x*(1-t)+M[i]*t);
+
+function eigen(A){const [a,b,c,d]=A,tr=a+d,det=a*d-b*c,disc=tr*tr-4*det;
+  if(disc<-1e-9)return{tr,det,disc,vals:[],vecs:[]};
+  const s=Math.sqrt(Math.max(0,disc)),ls=s<1e-9?[tr/2]:[(tr+s)/2,(tr-s)/2],vecs=[],vals=[];
+  if(Math.abs(b)<1e-9&&Math.abs(c)<1e-9){
+    if(Math.abs(a-d)<1e-9)return{tr,det,disc,vals:[a],vecs:[],all:true};
+    return{tr,det,disc,vals:[a,d],vecs:[[1,0],[0,1]]}}
+  for(const l of ls){let e=Math.abs(b)>1e-9?[b,l-a]:[l-d,c];const n=Math.hypot(...e);vals.push(l);vecs.push([e[0]/n,e[1]/n])}
+  return{tr,det,disc,vals,vecs}}
+
+function draw1(){if(!view1.w)return;const col=colors(),ctx=view1.ctx,A=Mt();
+  const {P,T}=plane(view1,R1,A,col);
+  const det=A[0]*A[3]-A[1]*A[2];
+  poly(ctx,[T(0,0),T(1,0),T(1,1),T(0,1)]);ctx.fillStyle=det>=0?col.a:col.b;ctx.globalAlpha=.16;ctx.fill();ctx.globalAlpha=1;
+  if(showEig&&t===1){const E=eigen(M);ctx.setLineDash([6,5]);ctx.lineWidth=1.6;ctx.strokeStyle=col.good;ctx.fillStyle=col.good;
+    ctx.font='500 12px "IBM Plex Mono",monospace';
+    E.vecs.forEach((e,k)=>{const p=P(-e[0]*20,-e[1]*20),q=P(e[0]*20,e[1]*20);ctx.beginPath();ctx.moveTo(p[0],p[1]);ctx.lineTo(q[0],q[1]);ctx.stroke();
+      const s=e[1]<0?-1:1,L=P(e[0]*s*3.6,e[1]*s*3.6);ctx.fillText('λ='+f2(E.vals[k]),L[0]+6,L[1]-6)});
+    ctx.setLineDash([])}
+  const o=P(0,0),pv=P(vv[0],vv[1]),pav=T(vv[0],vv[1]);
+  ctx.setLineDash([3,4]);ctx.strokeStyle=col.muted;ctx.lineWidth=1.2;ctx.beginPath();ctx.moveTo(pv[0],pv[1]);ctx.lineTo(pav[0],pav[1]);ctx.stroke();ctx.setLineDash([]);
+  arrow(ctx,o[0],o[1],pav[0],pav[1],col.ink,2.4);
+  const pi=T(1,0),pj=T(0,1);
+  arrow(ctx,o[0],o[1],pi[0],pi[1],col.a,3);arrow(ctx,o[0],o[1],pj[0],pj[1],col.b,3);
+  ctx.lineWidth=2;ctx.strokeStyle=col.muted;ctx.fillStyle=col.surface;ctx.beginPath();ctx.arc(pv[0],pv[1],6,0,7);ctx.fill();ctx.stroke();
+  ctx.font='500 14px "IBM Plex Mono",monospace';
+  const lab=(p,s,c)=>{ctx.fillStyle=c;ctx.fillText(s,p[0]+8,p[1]-8)};
+  lab(pi,'Aî',col.a);lab(pj,'Aĵ',col.b);lab(pv,'v',col.muted);lab(pav,'Av',col.ink)}
+
+function readout1(){const [a,b,c,d]=M,[x,y]=vv,ax=a*x+b*y,ay=c*x+d*y,det=a*d-b*c,E=eigen(M);
+  $('#det1').textContent=f2(det);$('#av1').textContent=`(${f2(ax)}, ${f2(ay)})`;$('#vtxt').textContent=`(${f2(x)}, ${f2(y)})`;
+  const L=s=>`<span class="lbl">${s}</span>`;
+  let h=`${L('A·v 看行')}= x·<span class="ca">Aî</span> + y·<span class="cb">Aĵ</span><br>`+
+    `${L('')}= ${P2(x)}×<span class="ca">(${f2(a)}, ${f2(c)})</span> + ${P2(y)}×<span class="cb">(${f2(b)}, ${f2(d)})</span> = (${f2(ax)}, ${f2(ay)})<br>`+
+    `${L('A·v 看列')}第1列：${P2(a)}×${P2(x)} + ${P2(b)}×${P2(y)} = ${f2(ax)}<br>`+
+    `${L('')}第2列：${P2(c)}×${P2(x)} + ${P2(d)}×${P2(y)} = ${f2(ay)}<br>`+
+    `${L('det A')}= a×d − b×c = ${P2(a)}×${P2(d)} − ${P2(b)}×${P2(c)} = <b>${f2(det)}</b><br>`;
+  if(Math.abs(det)<1e-9)h+=`${L('A⁻¹')}不存在（det = 0，除不下去）<br>`;
+  else{const iv=[d/det,-b/det,-c/det,a/det];h+=`${L('A⁻¹')}= 1/${P2(det)} × [${f2(d)}, ${f2(-b)}; ${f2(-c)}, ${f2(a)}] = [${f2(iv[0])}, ${f2(iv[1])}; ${f2(iv[2])}, ${f2(iv[3])}]<br>`}
+  h+=`${L('特徵值 λ')}= (tr ± √(tr² − 4·det)) / 2，tr = a + d = ${f2(E.tr)}<br>`;
+  if(E.all)h+=`${L('')}λ = ${f2(E.vals[0])}，每個方向都是特徵向量（純縮放）`;
+  else if(!E.vals.length)h+=`${L('')}tr² − 4·det = ${f2(E.disc)} &lt; 0 → 沒有實數特徵向量（有旋轉成分）`;
+  else h+=E.vals.map((l,k)=>`${L(k?'':'')}<span class="cg">λ${E.vals.length>1?k+1:''} = ${f2(l)}</span>，方向 (${f2(E.vecs[k][0])}, ${f2(E.vecs[k][1])})`).join('<br>');
+  $('#calc1').innerHTML=h;
+  let n;
+  if(Math.abs(det)<1e-9)n='<b>det = 0：平面被壓成一條線（或一個點）。</b>不同的 v 會落到同一點，資訊消失，所以沒有反矩陣。';
+  else if(det<0)n=`<b>det &lt; 0：空間翻面了</b>（方格變橘色），面積變為 ${f2(Math.abs(det))} 倍。î 到 ĵ 的轉向從逆時針變成順時針。`;
+  else n=`<b>det = ${f2(det)}</b>：單位方格的面積變成 ${f2(det)} 倍，方向沒有翻轉。`;
+  if(!E.all&&E.vals.length&&showEig)n+=' 綠色虛線上的向量只會被拉長 λ 倍，不會轉向。';
+  $('#note1').innerHTML=n}
+
+const ins1=[...document.querySelectorAll('#m1 input')];
+function syncInputs(){ins1.forEach((el,i)=>{if(document.activeElement!==el)el.value=+M[i].toFixed(3)})}
+function update1(){draw1();readout1();syncInputs()}
+ins1.forEach(el=>el.addEventListener('input',()=>{const x=parseFloat(el.value);if(isNaN(x))return;stopAnim();t=1;M[+el.dataset.k]=x;update1()}));
+
+function stopAnim(){if(anim){cancelAnimationFrame(anim);anim=null}}
+function animateTo(target,start){stopAnim();from=start;M=target.slice();t=0;const t0=performance.now(),D=1100;
+  const step=now=>{const u=Math.min(1,(now-t0)/D);t=u<1?(1-Math.cos(Math.PI*u))/2:1;draw1();if(u<1)anim=requestAnimationFrame(step);else{anim=null;update1()}};
+  readout1();syncInputs();anim=requestAnimationFrame(step)}
+
+const c30=Math.cos(Math.PI/6),s30=Math.sin(Math.PI/6);
+const presets1=[['單位矩陣',[1,0,0,1]],['旋轉 30°',[c30,-s30,s30,c30]],['縮放',[2,0,0,.5]],['剪切 shear',[1,1,0,1]],
+  ['鏡射',[-1,0,0,1]],['對稱矩陣',[2,1,1,2]],['壓扁 det=0',[1,.5,.5,.25]]];
+presets1.forEach(([name,m])=>{const b=document.createElement('button');b.textContent=name;b.onclick=()=>animateTo(m,Mt());$('#presets1').appendChild(b)});
+$('#play1').onclick=()=>animateTo(M,[1,0,0,1]);
+$('#eig1').onclick=e=>{showEig=!showEig;e.currentTarget.setAttribute('aria-pressed',showEig);update1()};
+
+function ptr(e){const r=cv1.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]}
+function pick(px,py){const sc=view1.w/(2*R1),P=(x,y)=>[view1.w/2+x*sc,view1.h/2-y*sc];
+  const items=[['i',P(M[0],M[2])],['j',P(M[1],M[3])],['v',P(vv[0],vv[1])]];let best=null,bd=18;
+  for(const [k,p] of items){const dd=Math.hypot(p[0]-px,p[1]-py);if(dd<bd){bd=dd;best=k}}return best}
+cv1.addEventListener('pointerdown',e=>{const [px,py]=ptr(e);if(anim){stopAnim();t=1;update1()}drag=pick(px,py);if(drag)cv1.setPointerCapture(e.pointerId)});
+cv1.addEventListener('pointermove',e=>{const [px,py]=ptr(e);
+  if(!drag){cv1.style.cursor=t===1&&pick(px,py)?'grab':'crosshair';return}
+  cv1.style.cursor='grabbing';const sc=view1.w/(2*R1),cl=z=>Math.max(-R1,Math.min(R1,Math.round(z*10)/10));
+  const x=cl((px-view1.w/2)/sc),y=cl((view1.h/2-py)/sc);
+  if(drag==='i'){M[0]=x;M[2]=y}else if(drag==='j'){M[1]=x;M[3]=y}else vv=[x,y];t=1;update1()});
+const endDrag=()=>{drag=null};cv1.addEventListener('pointerup',endDrag);cv1.addEventListener('pointercancel',endDrag);
+update1();
+
+/* ---------- 2. matrix multiplication ---------- */
+const rnd=()=>Math.floor(Math.random()*7)-3;
+let A2=[[1,2,0,1],[0,1,3,2],[2,0,1,1],[1,1,0,2]], B2=[[2,1,0,1],[1,0,2,1],[0,3,1,0],[1,1,1,1]];
+let m2=2,n2=3,p2=2,sel=[0,0],timer=null;
+['dm','dn','dp'].forEach((id,k)=>{const s=$('#'+id);for(let i=1;i<=4;i++)s.add(new Option(i,i));s.value=[m2,n2,p2][k];
+  s.onchange=()=>{m2=+$('#dm').value;n2=+$('#dn').value;p2=+$('#dp').value;sel=[Math.min(sel[0],m2-1),Math.min(sel[1],p2-1)];render2()}});
+
+function grid(el,rows,cols,X,cls){el.innerHTML='';el.style.gridTemplateColumns=`repeat(${cols},auto)`;
+  for(let i=0;i<rows;i++)for(let j=0;j<cols;j++){const inp=document.createElement('input');inp.type='number';inp.value=X[i][j];
+    inp.dataset.i=i;inp.dataset.j=j;inp.setAttribute('aria-label',`${cls}[${i+1},${j+1}]`);
+    inp.oninput=()=>{const x=parseFloat(inp.value);if(!isNaN(x)){X[i][j]=x;refresh2()}};el.appendChild(inp)}}
+function render2(){grid($('#mA'),m2,n2,A2,'A');grid($('#mB'),n2,p2,B2,'B');
+  const C=$('#mC');C.innerHTML='';C.style.gridTemplateColumns=`repeat(${p2},auto)`;
+  for(let i=0;i<m2;i++)for(let j=0;j<p2;j++){const b=document.createElement('button');b.className='rc';b.dataset.i=i;b.dataset.j=j;
+    b.onclick=()=>{stopPlay();sel=[i,j];refresh2()};b.onmouseenter=()=>{if(!timer){sel=[i,j];refresh2()}};C.appendChild(b)}
+  $('#capA').textContent=`A (${m2}×${n2})`;$('#capB').textContent=`B (${n2}×${p2})`;$('#capC').textContent=`C (${m2}×${p2})`;
+  $('#shape').innerHTML=`(${m2}×<span class="cg">${n2}</span>) · (<span class="cg">${n2}</span>×${p2}) → (${m2}×${p2})　內側相等才能乘`;
+  refresh2()}
+function refresh2(){const [si,sj]=sel;
+  document.querySelectorAll('#mC .rc').forEach(b=>{const i=+b.dataset.i,j=+b.dataset.j;let s=0;for(let k=0;k<n2;k++)s+=A2[i][k]*B2[k][j];
+    b.textContent=fn(s);b.classList.toggle('on',i===si&&j===sj)});
+  document.querySelectorAll('#mA input').forEach(el=>el.classList.toggle('on',+el.dataset.i===si));
+  document.querySelectorAll('#mB input').forEach(el=>el.classList.toggle('on',+el.dataset.j===sj));
+  const ra=[],cb=[],terms=[];let s=0;
+  for(let k=0;k<n2;k++){const x=A2[si][k],y=B2[k][sj];s+=x*y;ra.push(fn(x));cb.push(fn(y));terms.push(`<span class="ca">${PN(x)}</span>×<span class="cb">${PN(y)}</span>`)}
+  const L=x=>`<span class="lbl">${x}</span>`;
+  $('#calc2').innerHTML=`${L(`C[${si+1},${sj+1}]`)}= <span class="ca">A 第 ${si+1} 列</span> · <span class="cb">B 第 ${sj+1} 行</span><br>`+
+    `${L('')}= <span class="ca">(${ra.join(', ')})</span> · <span class="cb">(${cb.join(', ')})</span><br>`+
+    `${L('')}= ${terms.join(' + ')}<br>${L('')}= <b class="cg">${fn(s)}</b>`+
+    `<br>${L('總計')}${m2}×${p2} 格，每格 ${n2} 次乘法 → 共 ${m2*p2*n2} 次乘法`}
+function stopPlay(){if(timer){clearInterval(timer);timer=null;$('#play2').textContent='▶ 逐格播放'}}
+$('#play2').onclick=()=>{if(timer){stopPlay();return}$('#play2').textContent='❚❚ 暫停';let idx=-1;
+  const tick=()=>{idx=(idx+1)%(m2*p2);sel=[Math.floor(idx/p2),idx%p2];refresh2()};tick();timer=setInterval(tick,1100)};
+$('#rand2').onclick=()=>{for(let i=0;i<4;i++)for(let j=0;j<4;j++){A2[i][j]=rnd();B2[i][j]=rnd()}render2()};
+$('#eyeB').onclick=()=>{if(n2!==p2){$('#dp').value=n2;p2=n2}for(let i=0;i<4;i++)for(let j=0;j<4;j++)B2[i][j]=i===j?1:0;render2()};
+render2();
+
+/* ---------- 3. AB vs BA ---------- */
+const R3=3.2;
+const ops=[['旋轉 90°',[0,-1,1,0]],['剪切',[1,1,0,1]],['x 方向 ×2',[2,0,0,1]],['上下鏡射',[1,0,0,-1]],['縮放 ×0.5',[.5,0,0,.5]]];
+let sa=0,sb=1;
+const F=[[0,0],[.4,0],[.4,.8],[1,.8],[1,1.2],[.4,1.2],[.4,1.6],[1.4,1.6],[1.4,2],[0,2]];
+function pickers(id,get,set){const box=$('#'+id);ops.forEach(([name],k)=>{const b=document.createElement('button');b.textContent=name;
+  b.onclick=()=>{set(k);update3()};box.appendChild(b)});return()=>box.querySelectorAll('button').forEach((b,k)=>b.setAttribute('aria-pressed',k===get()))}
+const markA=pickers('selA',()=>sa,k=>sa=k),markB=pickers('selB',()=>sb,k=>sb=k);
+function drawF(view,X,c){if(!view.w)return;const col=colors(),ctx=view.ctx,{P,T}=plane(view,R3,X,col);
+  poly(ctx,F.map(p=>P(p[0],p[1])));ctx.setLineDash([4,4]);ctx.strokeStyle=col.muted;ctx.lineWidth=1.3;ctx.stroke();ctx.setLineDash([]);
+  poly(ctx,F.map(p=>T(p[0],p[1])));ctx.fillStyle=col[c];ctx.globalAlpha=.28;ctx.fill();ctx.globalAlpha=1;ctx.strokeStyle=col[c];ctx.lineWidth=2;ctx.stroke()}
+const vAB=makeView($('#cvAB'),()=>drawF(vAB,mul(ops[sa][1],ops[sb][1]),'a'));
+const vBA=makeView($('#cvBA'),()=>drawF(vBA,mul(ops[sb][1],ops[sa][1]),'b'));
+function update3(){markA();markB();const A=ops[sa][1],B=ops[sb][1],AB=mul(A,B),BA=mul(B,A);
+  drawF(vAB,AB,'a');drawF(vBA,BA,'b');$('#mAB').innerHTML=smallMat(AB,fn);$('#mBA').innerHTML=smallMat(BA,fn);
+  const same=AB.every((x,i)=>Math.abs(x-BA[i])<1e-9),v=$('#verdict');v.className='verdict '+(same?'same':'diff');
+  v.textContent=same?`這一組剛好可以交換（AB = BA）。例如兩個縮放、或任何矩陣配上「等比縮放」都會交換，但這是特例。`
+    :`AB ≠ BA：先「${ops[sb][0]}」再「${ops[sa][0]}」，跟反過來的結果不一樣。矩陣乘法一般不滿足交換律。`}
+update3();
+
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{draw1();update3()});
+</script>
+</body>
+</html>

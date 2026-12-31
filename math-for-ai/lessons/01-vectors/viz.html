@@ -1,0 +1,360 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>向量與餘弦相似度</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@700;900&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: engineering notebook — prose column on top, then canvas + live readout side by side per lesson */
+:root{
+  --bg:#f2f4f7; --surface:#ffffff; --ink:#18212c; --muted:#5a6676; --line:#d9dfe7;
+  --grid:#e3e8ee; --axis:#97a3b2;
+  --a:#2563c9; --b:#d35a22; --doc:#7d8898; --good:#1f8a5b; --hl:#fff4c7;
+  --f-display:"Noto Serif TC","Songti TC",serif;
+  --f-body:"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
+  --f-mono:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#11151b; --surface:#181e26; --ink:#e3e8ef; --muted:#93a0b1; --line:#2a333f;
+  --grid:#222a35; --axis:#4d5a6b; --a:#6fa3ff; --b:#ff8a52; --doc:#8a96a7; --good:#4cc78f; --hl:#3a3418;
+  color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#11151b; --surface:#181e26; --ink:#e3e8ef; --muted:#93a0b1; --line:#2a333f;
+  --grid:#222a35; --axis:#4d5a6b; --a:#6fa3ff; --b:#ff8a52; --doc:#8a96a7; --good:#4cc78f; --hl:#3a3418;
+  color-scheme:dark}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:15px;line-height:1.7}
+.wrap{max-width:1080px;margin:0 auto;padding-inline:20px;padding-block:40px 64px;display:flex;flex-direction:column;gap:56px}
+header{display:flex;flex-direction:column;gap:10px;max-width:68ch}
+.eyebrow{font-family:var(--f-mono);font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+h1{font-family:var(--f-display);font-weight:900;font-size:clamp(28px,4.6vw,42px);line-height:1.2;margin:0;text-wrap:balance}
+h2{font-family:var(--f-display);font-weight:700;font-size:24px;margin:0;text-wrap:balance}
+p{margin:0;max-width:68ch}
+.lead{color:var(--muted);font-size:16px}
+section{display:flex;flex-direction:column;gap:18px}
+.lab{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:24px;align-items:start}
+@media (max-width:780px){.lab{grid-template-columns:1fr}}
+.stage{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:8px;position:relative}
+canvas{display:block;width:100%;aspect-ratio:1/1;touch-action:none;cursor:grab}
+canvas:active{cursor:grabbing}
+.hint{position:absolute;left:16px;bottom:12px;font-size:12px;color:var(--muted);pointer-events:none}
+.panel{display:flex;flex-direction:column;gap:16px;min-width:0}
+.k{font-family:var(--f-mono);font-variant-numeric:tabular-nums}
+.vec-a{color:var(--a);font-weight:500}.vec-b{color:var(--b);font-weight:500}
+.calc{font-family:var(--f-mono);font-size:13.5px;line-height:1.9;border-left:2px solid var(--line);padding-left:14px;overflow-x:auto;white-space:nowrap}
+.calc .lbl{display:inline-block;min-width:5.5em;color:var(--muted)}
+.big{display:flex;gap:28px;flex-wrap:wrap}
+.big div{display:flex;flex-direction:column}
+.big .num{font-family:var(--f-mono);font-size:30px;font-weight:500;font-variant-numeric:tabular-nums;line-height:1.2}
+.big .cap{font-size:12px;color:var(--muted);letter-spacing:.06em}
+.meter{height:8px;border-radius:4px;background:var(--grid);position:relative;overflow:hidden}
+.meter i{position:absolute;top:0;bottom:0;background:var(--a);transition:left .08s,width .08s}
+.meter-scale{display:flex;justify-content:space-between;font-family:var(--f-mono);font-size:11px;color:var(--muted);margin-top:4px}
+.note{font-size:14px;color:var(--muted)}
+.note b{color:var(--ink);font-weight:500}
+.btns{display:flex;gap:8px;flex-wrap:wrap}
+button{font:inherit;font-size:13px;padding:6px 12px;border-radius:4px;border:1px solid var(--line);background:var(--surface);color:var(--ink);cursor:pointer}
+button:hover{border-color:var(--axis)}
+button[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+button:focus-visible{outline:2px solid var(--a);outline-offset:2px}
+.ranks{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media (max-width:420px){.ranks{grid-template-columns:1fr}}
+.ranks h3{margin:0 0 6px;font-size:13px;font-weight:500;color:var(--muted);letter-spacing:.04em}
+.ranks ol{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.ranks li{display:grid;grid-template-columns:1.4em minmax(0,1fr) auto;gap:6px;align-items:baseline;font-size:13px;padding:4px 6px;border-radius:3px}
+.ranks li.top{background:var(--hl)}
+.ranks .rk{font-family:var(--f-mono);color:var(--muted)}
+.ranks .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ranks .sc{font-family:var(--f-mono);font-variant-numeric:tabular-nums}
+.diff{font-size:13px;padding:8px 10px;border-radius:4px;border:1px solid var(--line)}
+.diff.same{color:var(--good)}
+hr{border:0;border-top:1px solid var(--line);margin:0}
+.next{display:flex;flex-direction:column;gap:8px}
+.next ul{margin:0;padding-left:1.2em;color:var(--muted)}
+</style>
+<style>body{margin:0}</style>
+</head>
+<body>
+
+<div class="wrap">
+  <header>
+    <span class="eyebrow">數學補給 · 第 1 課</span>
+    <h1>向量、內積與餘弦相似度</h1>
+    <p class="lead">Embedding 檢索的核心只有一個問題：兩個向量「方向」有多接近。拖動下面的箭頭，看每個數字怎麼跟著變。</p>
+  </header>
+
+  <section aria-labelledby="s1">
+    <h2 id="s1">內積：同方向多少</h2>
+    <p>內積 <span class="k">A·B = aₓbₓ + a_yb_y</span>，幾何上等於 <span class="k">|A||B|cos θ</span>。把它除以兩個長度，就只剩下角度資訊，這就是 cosine similarity。虛線是 B 投影到 A 上的影子，內積就是「影子長度 × |A|」。</p>
+    <div class="lab">
+      <div class="stage">
+        <canvas id="c1" aria-label="可拖曳的向量 A 與 B"></canvas>
+        <span class="hint">拖曳箭頭端點</span>
+      </div>
+      <div class="panel">
+        <div class="big">
+          <div><span class="num" id="cosv">0.00</span><span class="cap">cos θ</span></div>
+          <div><span class="num" id="angv">0°</span><span class="cap">夾角 θ</span></div>
+          <div><span class="num" id="dotv">0.00</span><span class="cap">A·B</span></div>
+        </div>
+        <div>
+          <div class="meter" aria-hidden="true"><i id="meter"></i></div>
+          <div class="meter-scale"><span>−1 相反</span><span>0 無關</span><span>+1 同向</span></div>
+        </div>
+        <div class="calc" id="calc1"></div>
+        <div class="btns">
+          <button type="button" id="b-orth">變成垂直</button>
+          <button type="button" id="b-opp">變成相反</button>
+          <button type="button" id="b-x2">把 B 拉長 2 倍</button>
+          <button type="button" id="b-reset">重設</button>
+        </div>
+        <p class="note">試試「把 B 拉長 2 倍」：<b>內積翻倍，cos θ 完全不變</b>。這就是為什麼語意檢索看 cosine，長度只反映「多強」，方向才代表「講什麼」。</p>
+      </div>
+    </div>
+  </section>
+
+  <hr>
+
+  <section aria-labelledby="s2">
+    <h2 id="s2">檢索實戰：用內積排序會出什麼事</h2>
+    <p>假設 embedding 被壓到 2 維。紫色是查詢「AI 伺服器需求」，灰色是 5 篇文件。其中「年度產業總報告」內容又長又雜，向量長度特別大。拖動查詢向量，比較兩種排序。</p>
+    <div class="lab">
+      <div class="stage">
+        <canvas id="c2" aria-label="可拖曳的查詢向量與文件向量"></canvas>
+        <span class="hint">拖曳查詢向量 Q</span>
+      </div>
+      <div class="panel">
+        <div class="btns">
+          <button type="button" id="b-norm" aria-pressed="false">把所有向量正規化成長度 1</button>
+        </div>
+        <div class="ranks">
+          <div><h3>依 cosine 排序</h3><ol id="r-cos"></ol></div>
+          <div><h3>依內積排序</h3><ol id="r-dot"></ol></div>
+        </div>
+        <div class="diff" id="diff"></div>
+        <p class="note">正規化之後所有點都落在單位圓上，<b>內積 = cosine</b>，兩邊排序一定相同。OpenAI 等主流 embedding 模型輸出時已經正規化，所以向量資料庫用 dot product 或 cosine 結果一樣；但自己訓練或混用模型時，這一步漏掉就會出現上面的偏差。</p>
+      </div>
+    </div>
+  </section>
+
+  <hr>
+
+  <section class="next" aria-labelledby="s3">
+    <h2 id="s3">帶走的三件事</h2>
+    <ul>
+      <li>cos θ 只看方向：+1 同向、0 垂直（無關）、−1 相反。</li>
+      <li>內積同時受長度影響；長文件、高頻詞容易靠「長」佔到前面。</li>
+      <li>先正規化，內積就等於 cosine，而且計算更便宜，這是向量資料庫常見做法。</li>
+    </ul>
+  </section>
+</div>
+
+<script>
+(function(){
+  const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+  const f2 = n => (Math.abs(n) < 0.005 ? 0 : n).toFixed(2);
+  const len = v => Math.hypot(v.x, v.y);
+  const dot = (a,b) => a.x*b.x + a.y*b.y;
+  const cosOf = (a,b) => { const l = len(a)*len(b); return l === 0 ? 0 : dot(a,b)/l; };
+
+  function Plane(canvas, R, opts){
+    const ctx = canvas.getContext('2d');
+    let W = 0, dpr = 1, drag = null;
+    const self = { R, vecs: opts.vecs, extra: opts.extra || null, onChange: opts.onChange || (()=>{}) };
+    const toPx = p => ({ x: W/2 + p.x*W/(2*R), y: W/2 - p.y*W/(2*R) });
+    const toW = (px,py) => ({ x: (px - W/2)*(2*R)/W, y: -(py - W/2)*(2*R)/W });
+    self.toPx = toPx; self.ctx = () => ctx; self.W = () => W;
+
+    function resize(){
+      const r = canvas.getBoundingClientRect();
+      dpr = window.devicePixelRatio || 1; W = r.width;
+      canvas.width = Math.round(W*dpr); canvas.height = Math.round(W*dpr);
+      draw();
+    }
+    function arrow(from, to, color, width, label){
+      const a = toPx(from), b = toPx(to);
+      const ang = Math.atan2(b.y-a.y, b.x-a.x), hl = 11;
+      ctx.strokeStyle = color; ctx.fillStyle = color; ctx.lineWidth = width; ctx.lineCap = 'round';
+      const dist = Math.hypot(b.x-a.x, b.y-a.y);
+      if (dist > hl){
+        ctx.beginPath(); ctx.moveTo(a.x,a.y);
+        ctx.lineTo(b.x - Math.cos(ang)*hl*0.8, b.y - Math.sin(ang)*hl*0.8); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(b.x,b.y);
+        ctx.lineTo(b.x - hl*Math.cos(ang-0.4), b.y - hl*Math.sin(ang-0.4));
+        ctx.lineTo(b.x - hl*Math.cos(ang+0.4), b.y - hl*Math.sin(ang+0.4));
+        ctx.closePath(); ctx.fill();
+      }
+      if (label){
+        ctx.font = '500 13px ' + css('--f-mono');
+        const ox = Math.cos(ang)*14, oy = Math.sin(ang)*14;
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText(label, b.x + ox, b.y + oy);
+      }
+    }
+    self.arrow = arrow;
+    function draw(){
+      ctx.setTransform(dpr,0,0,dpr,0,0);
+      ctx.fillStyle = css('--surface'); ctx.fillRect(0,0,W,W);
+      ctx.lineWidth = 1; ctx.strokeStyle = css('--grid');
+      for (let i = -R; i <= R; i++){
+        const p = toPx({x:i,y:i});
+        ctx.beginPath(); ctx.moveTo(p.x,0); ctx.lineTo(p.x,W); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(0,p.y); ctx.lineTo(W,p.y); ctx.stroke();
+      }
+      const o = toPx({x:0,y:0});
+      ctx.strokeStyle = css('--axis');
+      ctx.beginPath(); ctx.moveTo(0,o.y); ctx.lineTo(W,o.y); ctx.moveTo(o.x,0); ctx.lineTo(o.x,W); ctx.stroke();
+      ctx.fillStyle = css('--muted'); ctx.font = '10px ' + css('--f-mono');
+      ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+      for (let i = -R+1; i < R; i++){ if (i && i%2===0){ const p = toPx({x:i,y:0}); ctx.fillText(i, p.x, o.y+4); } }
+      ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+      for (let i = -R+1; i < R; i++){ if (i && i%2===0){ const p = toPx({x:0,y:i}); ctx.fillText(i, o.x-5, p.y); } }
+      if (self.extra) self.extra(self);
+      self.vecs.forEach(v => { if (!v.hidden) arrow({x:0,y:0}, v, css(v.color), v.w || 2.5, v.label); });
+    }
+    self.draw = draw;
+    function pick(e){
+      const r = canvas.getBoundingClientRect();
+      return toW(e.clientX - r.left, e.clientY - r.top);
+    }
+    canvas.addEventListener('pointerdown', e => {
+      const p = pick(e); let best = null, bd = Infinity;
+      self.vecs.forEach(v => { if (v.drag){ const d = Math.hypot(v.x-p.x, v.y-p.y); if (d < bd){ bd = d; best = v; } } });
+      if (!best) return;
+      drag = best; canvas.setPointerCapture(e.pointerId); move(e);
+    });
+    function move(e){
+      if (!drag) return;
+      const p = pick(e), lim = R - 0.3;
+      drag.x = Math.max(-lim, Math.min(lim, Math.round(p.x*10)/10));
+      drag.y = Math.max(-lim, Math.min(lim, Math.round(p.y*10)/10));
+      self.onChange(); draw();
+    }
+    canvas.addEventListener('pointermove', move);
+    const end = () => { drag = null; };
+    canvas.addEventListener('pointerup', end); canvas.addEventListener('pointercancel', end);
+    new ResizeObserver(resize).observe(canvas);
+    return self;
+  }
+
+  /* ---------- Lesson 1 ---------- */
+  const A = { x:3, y:1, color:'--a', label:'A', drag:true };
+  const B = { x:1.5, y:3, color:'--b', label:'B', drag:true };
+  const p1 = Plane(document.getElementById('c1'), 5, {
+    vecs:[A,B],
+    extra(pl){
+      const ctx = pl.ctx(), la = len(A);
+      if (la === 0 || len(B) === 0) return;
+      // angle arc
+      const o = pl.toPx({x:0,y:0});
+      const a1 = -Math.atan2(A.y,A.x), a2 = -Math.atan2(B.y,B.x);
+      let d = a2 - a1; while (d > Math.PI) d -= 2*Math.PI; while (d < -Math.PI) d += 2*Math.PI;
+      ctx.strokeStyle = css('--muted'); ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.arc(o.x,o.y,28,a1,a1+d,d<0); ctx.stroke();
+      // projection of B onto A
+      const k = dot(A,B)/(la*la), P = { x:A.x*k, y:A.y*k };
+      const pb = pl.toPx(B), pp = pl.toPx(P);
+      ctx.setLineDash([4,4]); ctx.strokeStyle = css('--b'); ctx.lineWidth = 1.2;
+      ctx.beginPath(); ctx.moveTo(pb.x,pb.y); ctx.lineTo(pp.x,pp.y); ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.strokeStyle = css('--b'); ctx.globalAlpha = .45; ctx.lineWidth = 6;
+      ctx.beginPath(); ctx.moveTo(o.x,o.y); ctx.lineTo(pp.x,pp.y); ctx.stroke();
+      ctx.globalAlpha = 1;
+    },
+    onChange: update1
+  });
+  function update1(){
+    const d = dot(A,B), la = len(A), lb = len(B), c = cosOf(A,B);
+    const ang = (la && lb) ? Math.acos(Math.max(-1,Math.min(1,c)))*180/Math.PI : 0;
+    document.getElementById('cosv').textContent = f2(c);
+    document.getElementById('angv').textContent = Math.round(ang) + '°';
+    document.getElementById('dotv').textContent = f2(d);
+    const m = document.getElementById('meter'), mid = 50, pos = 50 + c*50;
+    m.style.left = Math.min(mid,pos) + '%'; m.style.width = Math.abs(pos-mid) + '%';
+    m.style.background = c >= 0 ? css('--a') : css('--b');
+    document.getElementById('calc1').innerHTML =
+      `<span class="lbl">A</span><span class="vec-a">(${f2(A.x)}, ${f2(A.y)})</span><br>` +
+      `<span class="lbl">B</span><span class="vec-b">(${f2(B.x)}, ${f2(B.y)})</span><br>` +
+      `<span class="lbl">A·B</span>${f2(A.x)}×${f2(B.x)} + ${f2(A.y)}×${f2(B.y)} = ${f2(d)}<br>` +
+      `<span class="lbl">|A|</span>√(${f2(A.x)}² + ${f2(A.y)}²) = ${f2(la)}<br>` +
+      `<span class="lbl">|B|</span>√(${f2(B.x)}² + ${f2(B.y)}²) = ${f2(lb)}<br>` +
+      `<span class="lbl">cos θ</span>${f2(d)} ÷ (${f2(la)} × ${f2(lb)}) = ${f2(c)}`;
+  }
+  const set1 = (bx,by) => { B.x = Math.round(bx*10)/10; B.y = Math.round(by*10)/10; update1(); p1.draw(); };
+  const clampB = (x,y) => { const s = Math.min(1, 4.6/Math.max(Math.abs(x),Math.abs(y),0.001)); return [x*s,y*s]; };
+  document.getElementById('b-orth').onclick = () => { const l = len(B)||2; const la = len(A)||1; set1(...clampB(-A.y/la*l, A.x/la*l)); };
+  document.getElementById('b-opp').onclick = () => { const l = len(B)||2; const la = len(A)||1; set1(...clampB(-A.x/la*l, -A.y/la*l)); };
+  document.getElementById('b-x2').onclick = () => set1(...clampB(B.x*2, B.y*2));
+  document.getElementById('b-reset').onclick = () => { A.x=3; A.y=1; set1(1.5,3); };
+  update1();
+
+  /* ---------- Lesson 2 ---------- */
+  const raw = [
+    { name:'AI 伺服器出貨預估', x:3,    y:2.6 },
+    { name:'先進封裝產能分析',   x:1.5,  y:3.2 },
+    { name:'年度產業總報告（超長）', x:5.4, y:1.0 },
+    { name:'車用晶片庫存調整',   x:-1.2, y:2.4 },
+    { name:'消費電子促銷新聞',   x:-2.6, y:-1.2 }
+  ];
+  const Q = { x:2, y:2.2, color:'--a', label:'Q', drag:true, w:3 };
+  let normed = false;
+  const docs = raw.map((d,i) => ({ ...d, ox:d.x, oy:d.y, color:'--doc', label:'D'+(i+1), w:2 }));
+  function applyNorm(){
+    docs.forEach(d => {
+      if (normed){ const l = Math.hypot(d.ox,d.oy); d.x = d.ox/l; d.y = d.oy/l; }
+      else { d.x = d.ox; d.y = d.oy; }
+    });
+  }
+  const p2 = Plane(document.getElementById('c2'), 6, {
+    vecs:[...docs, Q],
+    extra(pl){
+      const ctx = pl.ctx(), o = pl.toPx({x:0,y:0}), r = pl.W()/(2*6);
+      if (normed){
+        ctx.strokeStyle = css('--axis'); ctx.setLineDash([3,4]); ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.arc(o.x,o.y,r,0,Math.PI*2); ctx.stroke(); ctx.setLineDash([]);
+      }
+    },
+    onChange: update2
+  });
+  function qVec(){ if (!normed) return Q; const l = len(Q)||1; return { x:Q.x/l, y:Q.y/l }; }
+  function list(el, arr, key){
+    el.innerHTML = arr.map((d,i) =>
+      `<li class="${i===0?'top':''}"><span class="rk">${i+1}</span><span class="nm" title="${d.name}">D${d.idx} ${d.name}</span><span class="sc">${f2(d[key])}</span></li>`).join('');
+  }
+  function update2(){
+    const q = qVec();
+    const rows = docs.map((d,i) => ({ name:d.name, idx:i+1, cos:cosOf(q,d), dot:dot(q,d) }));
+    const byCos = [...rows].sort((a,b) => b.cos - a.cos);
+    const byDot = [...rows].sort((a,b) => b.dot - a.dot);
+    list(document.getElementById('r-cos'), byCos, 'cos');
+    list(document.getElementById('r-dot'), byDot, 'dot');
+    // highlight top doc on canvas
+    docs.forEach(d => d.color = '--doc');
+    docs[byCos[0].idx-1].color = '--good';
+    if (byDot[0].idx !== byCos[0].idx) docs[byDot[0].idx-1].color = '--b';
+    const same = byCos.every((r,i) => r.idx === byDot[i].idx);
+    const diff = document.getElementById('diff');
+    diff.className = 'diff' + (same ? ' same' : '');
+    diff.textContent = same
+      ? '兩種排序完全一致。'
+      : (byCos[0].idx !== byDot[0].idx
+          ? `第一名不同：cosine 選 D${byCos[0].idx}（圖中綠色），內積選 D${byDot[0].idx}（橘色），後者靠向量長度擠上來。`
+          : '第一名相同，但後面的名次不一樣，長度影響了排序。');
+  }
+  document.getElementById('b-norm').onclick = e => {
+    normed = !normed; e.currentTarget.setAttribute('aria-pressed', String(normed));
+    applyNorm(); update2(); p2.draw();
+  };
+  update2();
+
+  /* redraw on theme change */
+  const redraw = () => { update1(); update2(); p1.draw(); p2.draw(); };
+  try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', redraw); } catch(e){}
+  new MutationObserver(redraw).observe(document.documentElement, { attributes:true, attributeFilter:['data-theme'] });
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(redraw);
+})();
+</script>
+</body>
+</html>

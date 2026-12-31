@@ -1,0 +1,732 @@
+<title>Token 的旅程</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=LXGW+WenKai+TC:wght@400;700&family=Noto+Sans+TC:wght@400;500;700&family=STIX+Two+Text:ital@0;1&display=swap">
+<style>
+/* Layout: a lab-bench console. Input + stepper on top, the animated stage beside a "math margin", output tape at the bottom. */
+:root{
+  --bg:#EDF0F3; --surface:#FFFFFF; --ink:#18212B; --muted:#5A6774; --line:#D2D9E1;
+  --accent:#2A55B8; --accent-soft:#E2E9F8; --warm:#C46A16; --warm-soft:#F7E9DA;
+  --neg:#2A55B8; --pos:#D0731C; --cell0:#F3F5F8; --hatch:#C9D1DA;
+  --f-display:"LXGW WenKai TC","Noto Serif TC",serif;
+  --f-body:"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
+  --f-mono:"JetBrains Mono",ui-monospace,Consolas,monospace;
+  --f-math:"STIX Two Text","Cambria Math","Times New Roman",serif;
+  --spd:1;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0E141C; --surface:#161F2B; --ink:#E3E9F0; --muted:#94A2B1; --line:#2A3747;
+  --accent:#86A8F2; --accent-soft:#1E2C47; --warm:#F0A55A; --warm-soft:#3A2A1A;
+  --neg:#6F95EE; --pos:#F0A055; --cell0:#1C2734; --hatch:#344356; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0E141C; --surface:#161F2B; --ink:#E3E9F0; --muted:#94A2B1; --line:#2A3747;
+  --accent:#86A8F2; --accent-soft:#1E2C47; --warm:#F0A55A; --warm-soft:#3A2A1A;
+  --neg:#6F95EE; --pos:#F0A055; --cell0:#1C2734; --hatch:#344356; color-scheme:dark}
+
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:15px;line-height:1.6}
+.wrap{max-width:1180px;margin:0 auto;padding:28px 20px 48px;display:flex;flex-direction:column;gap:18px}
+header h1{font-family:var(--f-display);font-weight:700;font-size:clamp(28px,4.4vw,42px);line-height:1.15;margin:0;text-wrap:balance}
+header p{margin:6px 0 0;color:var(--muted);max-width:62ch}
+.mono{font-family:var(--f-mono)}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+/* input */
+.inbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:12px}
+.inbar label{font-size:12px;letter-spacing:.08em;color:var(--muted)}
+.presets{display:flex;flex-wrap:wrap;gap:6px}
+.pchip{border:1px solid var(--line);background:var(--bg);border-radius:999px;padding:4px 12px;font-size:14px}
+.pchip[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft);color:var(--accent)}
+.inrow{display:flex;gap:8px;flex:1 1 320px;min-width:0}
+#prompt{flex:1;min-width:0;font:inherit;font-size:16px;padding:8px 12px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
+.btn{border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:7px 14px;white-space:nowrap}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--surface);font-weight:500}
+.btn:disabled{opacity:.45;cursor:default}
+
+/* stepper */
+.stepper{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}
+.step{border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:8px 10px;text-align:left;display:flex;flex-direction:column;gap:0;min-width:0}
+.step small{font-family:var(--f-mono);font-size:11px;color:var(--muted);letter-spacing:.04em}
+.step span{font-family:var(--f-display);font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.step.on{border-color:var(--accent);background:var(--accent-soft)}
+.step.on span{color:var(--accent)}
+.step.past small{color:var(--accent)}
+@media (max-width:760px){.stepper{grid-template-columns:repeat(3,1fr)}}
+
+.controls{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.controls .sp{flex:1}
+.controls select{font:inherit;padding:6px 8px;border-radius:8px;border:1px solid var(--line);background:var(--surface);color:var(--ink)}
+
+/* main */
+.main{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:16px;align-items:start}
+@media (max-width:900px){.main{grid-template-columns:1fr}}
+.stage{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:20px;min-height:420px;min-width:0;display:flex;flex-direction:column;gap:14px}
+.math{min-width:0;display:flex;flex-direction:column;gap:12px;padding:4px 2px}
+.math h2{font-family:var(--f-display);font-size:24px;line-height:1.25;margin:0;text-wrap:balance}
+.math .kicker{font-family:var(--f-mono);font-size:11px;letter-spacing:.1em;color:var(--warm);text-transform:uppercase}
+.math p{margin:0;max-width:62ch}
+.eq{font-family:var(--f-math);font-size:18px;background:var(--surface);border:1px solid var(--line);border-left:3px solid var(--warm);border-radius:4px;padding:8px 12px;overflow-x:auto;white-space:nowrap}
+.eq i{font-style:italic}
+.eq sub,.eq sup{font-size:.68em}
+.note{font-size:13px;color:var(--muted);border-top:1px dashed var(--line);padding-top:10px}
+.note b{color:var(--ink);font-weight:500}
+
+.lbl{font-size:12px;letter-spacing:.08em;color:var(--muted)}
+.raw{font-family:var(--f-display);font-size:26px;line-height:1.3;word-break:break-all}
+.down{color:var(--muted);font-size:13px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.tk{display:flex;flex-direction:column;align-items:center;border:1px solid var(--line);border-radius:6px;background:var(--bg);padding:4px 8px 3px;min-width:34px}
+.tk .t{font-family:var(--f-display);font-size:19px;line-height:1.2;white-space:nowrap}
+.tk .id{font-family:var(--f-mono);font-size:11px;color:var(--muted)}
+.tk.gen{border-color:var(--accent);background:var(--accent-soft)}
+.tk.gen .t{color:var(--accent)}
+.tk.sel{border-color:var(--warm);background:var(--warm-soft);box-shadow:0 0 0 1px var(--warm)}
+.idseq{font-size:14px;background:var(--bg);border-radius:6px;padding:8px 10px;overflow-x:auto;white-space:nowrap}
+
+.anim{animation:rise .5s cubic-bezier(.2,.7,.2,1) both;animation-delay:calc(var(--i,0) * 110ms / var(--spd))}
+@keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.pop{animation:pop .6s cubic-bezier(.2,1.4,.4,1) both;animation-delay:calc(var(--i,0) * 110ms / var(--spd))}
+@keyframes pop{from{opacity:0;transform:scale(.4) translateY(-30px)}to{opacity:1;transform:none}}
+
+/* vectors */
+.scroll{overflow-x:auto;padding-bottom:6px}
+.vgrid{display:grid;grid-auto-flow:column;grid-auto-columns:40px;grid-template-rows:auto auto auto auto auto auto;gap:4px 6px;width:max-content;align-items:center}
+.vgrid .rowlbl{font-size:12px;color:var(--muted);white-space:nowrap;padding-right:6px;text-align:right}
+.vgrid .rowlbl.mth{font-family:var(--f-math);font-size:15px;color:var(--ink)}
+.vcol{display:flex;flex-direction:column;gap:1px;align-items:center}
+.vcol .c{width:28px;height:13px;border-radius:2px}
+.op{text-align:center;color:var(--muted);font-family:var(--f-mono);font-size:13px;line-height:1}
+.strip{display:flex;gap:2px;flex-wrap:nowrap}
+.strip .c{width:24px;height:24px;border-radius:3px;display:flex;align-items:center;justify-content:center;font-family:var(--f-mono);font-size:8.5px;color:var(--ink)}
+.legend{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted)}
+.legend .bar{width:120px;height:10px;border-radius:2px;background:linear-gradient(90deg,var(--neg),var(--cell0),var(--pos))}
+
+/* attention */
+.att-inner{position:relative;width:max-content;padding-top:96px}
+.att-inner svg{position:absolute;left:0;top:0;overflow:visible}
+.att-inner path{fill:none;stroke:var(--warm);stroke-linecap:round}
+.att-inner path.draw{stroke-dasharray:1;stroke-dashoffset:1;animation:draw .9s ease forwards;animation-delay:calc(var(--i,0) * 70ms / var(--spd))}
+@keyframes draw{to{stroke-dashoffset:0}}
+.acols{display:flex;gap:6px}
+.acol{display:flex;flex-direction:column;align-items:center;gap:4px;width:52px}
+.acol .tk{cursor:pointer;width:100%;padding-inline:2px}
+.acol .score{font-family:var(--f-mono);font-size:11px;color:var(--muted);height:16px}
+.acol .bwrap{height:70px;width:22px;background:var(--cell0);border-radius:3px;display:flex;align-items:flex-end;overflow:hidden}
+.acol .bfill{width:100%;background:var(--warm);height:0;transition:height .7s cubic-bezier(.2,.7,.2,1);transition-delay:calc(var(--i,0) * 60ms / var(--spd))}
+.acol .pct{font-family:var(--f-mono);font-size:11px;height:16px}
+.acol.masked .tk{opacity:.35}
+.acol.masked .bwrap{background:repeating-linear-gradient(45deg,var(--cell0) 0 4px,var(--hatch) 4px 5px)}
+.rowhead{display:flex;gap:6px;align-items:center;font-size:12px;color:var(--muted)}
+.heat{display:grid;gap:1px;width:max-content}
+.heat .h{width:16px;height:16px;border-radius:1px;cursor:pointer}
+.heat .h.m{background:repeating-linear-gradient(45deg,var(--cell0) 0 3px,var(--hatch) 3px 4px);cursor:default}
+.heat .hl{font-size:11px;font-family:var(--f-display);color:var(--muted);white-space:nowrap;text-align:right;padding-right:4px;line-height:16px;max-width:60px;overflow:hidden}
+.heat .hl.on{color:var(--warm);font-weight:700}
+.twocol{display:flex;flex-wrap:wrap;gap:20px;align-items:flex-start}
+.twocol>*{min-width:0}
+
+/* layers */
+.layers{display:grid;grid-template-columns:repeat(12,1fr);gap:4px}
+@media (max-width:560px){.layers{grid-template-columns:repeat(6,1fr)}}
+.layer{border:1px solid var(--line);border-radius:5px;padding:4px 0;text-align:center;font-family:var(--f-mono);font-size:11px;color:var(--muted);background:var(--bg);animation:lit .5s ease both;animation-delay:calc(var(--i,0) * 380ms / var(--spd))}
+.layer em{display:block;font-style:normal;height:4px;margin:3px 6px 0;border-radius:2px;background:var(--line)}
+@keyframes lit{0%{background:var(--bg)}40%{background:var(--warm-soft);border-color:var(--warm);color:var(--warm)}100%{background:var(--accent-soft);border-color:var(--accent);color:var(--accent)}}
+.layer.real{outline:2px dashed var(--warm);outline-offset:2px}
+.flow{display:flex;flex-direction:column;gap:8px}
+.frow{display:grid;grid-template-columns:minmax(0,190px) minmax(0,1fr);gap:10px;align-items:center}
+.frow .fl{font-size:13px;line-height:1.35}
+.frow .fl b{font-family:var(--f-math);font-weight:400;font-size:15px;display:block}
+.frow .fl span{color:var(--muted);font-size:12px}
+@media (max-width:560px){.frow{grid-template-columns:1fr}}
+.gelu text{fill:var(--muted);font-size:10px;font-family:var(--f-mono)}
+
+/* softmax */
+.ctable{display:grid;grid-template-columns:auto minmax(0,1fr) minmax(0,1.3fr);gap:6px 12px;align-items:center}
+.ctable .hd{font-size:12px;color:var(--muted);letter-spacing:.06em}
+.ctable .w{font-family:var(--f-display);font-size:18px;white-space:nowrap}
+.ctable .w.tgt{color:var(--accent)}
+.hb{position:relative;height:18px;background:var(--cell0);border-radius:3px;overflow:hidden}
+.hb i{position:absolute;inset:0 auto 0 0;width:0;transition:width .6s cubic-bezier(.2,.7,.2,1)}
+.hb.lg i{background:var(--neg);opacity:.75}
+.hb.pr i{background:var(--warm)}
+.hb b{position:absolute;right:6px;top:0;font-family:var(--f-mono);font-size:11px;font-weight:400;line-height:18px}
+.row-picked .w{text-decoration:underline;text-decoration-color:var(--warm);text-decoration-thickness:3px;text-underline-offset:4px}
+.cum{position:relative;height:26px;display:flex;border-radius:4px;overflow:visible;margin-top:22px}
+.cum .sg{height:100%;border-right:1px solid var(--surface);transition:flex-grow .6s;display:flex;align-items:center;justify-content:center;font-size:11px;overflow:hidden;white-space:nowrap;color:var(--surface)}
+.cum .sg:nth-child(odd){background:var(--warm)}
+.cum .sg:nth-child(even){background:color-mix(in oklab,var(--warm) 55%,var(--surface))}
+.cum .ptr{position:absolute;top:-22px;transform:translateX(-50%);font-family:var(--f-mono);font-size:11px;color:var(--ink);transition:left 1s cubic-bezier(.2,.7,.2,1);white-space:nowrap}
+.cum .ptr::after{content:"";position:absolute;left:50%;top:16px;height:36px;border-left:2px solid var(--ink)}
+.tools{display:flex;flex-wrap:wrap;gap:14px;align-items:center;font-size:14px}
+.tools input[type=range]{width:140px;accent-color:var(--warm)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg button{border:0;background:var(--surface);padding:5px 10px;font-size:13px}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--surface)}
+.result{font-size:15px;min-height:24px}
+.result strong{font-family:var(--f-display);font-size:20px;color:var(--accent)}
+
+/* loop */
+.cycle{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:13px}
+.cycle span{border:1px solid var(--line);border-radius:999px;padding:2px 10px;background:var(--bg)}
+.cycle .ar{border:0;background:none;padding:0;color:var(--muted)}
+.cycle .back{border-color:var(--warm);color:var(--warm)}
+.log{font-family:var(--f-mono);font-size:12px;color:var(--muted);display:flex;flex-direction:column;gap:2px;max-height:140px;overflow:auto}
+.log div b{font-family:var(--f-display);font-weight:400;font-size:15px;color:var(--ink)}
+
+/* output tape */
+.tape{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px 18px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 14px;align-items:baseline}
+.tape .k{font-size:12px;letter-spacing:.08em;color:var(--muted)}
+.tape .v{font-family:var(--f-display);font-size:20px;line-height:1.5;word-break:break-all}
+.tape .v.out{color:var(--accent)}
+.caret{display:inline-block;width:2px;height:1.05em;background:var(--accent);vertical-align:-2px;margin-left:2px;animation:blink 1s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+.foot{font-size:12px;color:var(--muted);max-width:80ch}
+
+/* QKV lab */
+.lab{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:20px;display:flex;flex-direction:column;gap:14px;scroll-margin-top:16px}
+.lab h2{font-family:var(--f-display);font-size:28px;margin:0;line-height:1.2}
+.lab .kicker{font-family:var(--f-mono);font-size:11px;letter-spacing:.1em;color:var(--warm);text-transform:uppercase}
+.lab-head p{margin:6px 0 0;max-width:68ch}
+.lab-presets{display:flex;flex-wrap:wrap;gap:6px}
+.lab-grid{display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:24px;align-items:start}
+@media (max-width:820px){.lab-grid{grid-template-columns:1fr}}
+#plane{width:100%;max-width:340px;aspect-ratio:1;touch-action:none;user-select:none;background:var(--bg);border-radius:8px;display:block}
+#plane .gl{stroke:var(--line);stroke-width:.6}
+#plane .ax{stroke:var(--muted);stroke-width:1}
+#plane .axt{fill:var(--muted);font-size:10px;font-family:var(--f-body)}
+#plane .vl{font-family:var(--f-display);font-size:14px}
+#plane .hdl{cursor:grab}
+#plane .hdl:active{cursor:grabbing}
+.lab-calc{display:flex;flex-direction:column;gap:10px;min-width:0}
+.ltable{display:grid;grid-template-columns:auto auto auto minmax(80px,1fr);gap:4px 12px;align-items:center;font-size:14px}
+.ltable .w{font-family:var(--f-display);font-size:18px}
+.ltable .n{font-family:var(--f-mono);font-size:12px;color:var(--muted);white-space:nowrap}
+.vtab{display:grid;grid-template-columns:auto repeat(4,minmax(44px,1fr));gap:3px;font-size:13px;align-items:center}
+.vtab .hd{font-size:12px;color:var(--muted);text-align:center}
+.vtab .rl{font-family:var(--f-display);font-size:15px;white-space:nowrap;padding-right:8px}
+.vtab .rl small{font-family:var(--f-mono);font-size:11px;color:var(--muted)}
+.vtab .vc{height:26px;border-radius:3px;display:flex;align-items:center;justify-content:center;font-family:var(--f-mono);font-size:11px;transition:background .3s}
+.vtab .sep{grid-column:1/-1;border-top:1px dashed var(--line);margin:3px 0}
+.verdict{font-size:15px;background:var(--accent-soft);border-radius:8px;padding:10px 12px}
+.verdict strong{font-family:var(--f-display);font-size:19px;color:var(--accent)}
+.lab-steps{display:flex;flex-wrap:wrap;gap:8px 18px;font-size:13px;color:var(--muted)}
+.lab-steps b{color:var(--ink);font-weight:500}
+
+@media (prefers-reduced-motion: reduce){
+  .anim,.pop,.layer,.att-inner path.draw{animation:none!important;opacity:1;transform:none;stroke-dashoffset:0}
+  .hb i,.acol .bfill,.cum .ptr,.cum .sg{transition:none!important}
+  .caret{animation:none}
+}
+</style>
+
+<div class="wrap">
+  <header>
+    <h1>Token 的旅程</h1>
+    <p>一句話進到語言模型之後，怎麼一步步變成回答？下面用一個 8 維的迷你 Transformer 實際算給你看：每個色塊都是真的算出來的數字。</p>
+  </header>
+
+  <div class="inbar">
+    <label>試試看</label>
+    <div class="presets" id="presets"></div>
+    <form class="inrow" id="form">
+      <input id="prompt" maxlength="40" autocomplete="off" aria-label="輸入問題">
+      <button class="btn primary" type="submit">送進模型</button>
+    </form>
+  </div>
+
+  <nav class="stepper" id="stepper"></nav>
+
+  <div class="controls">
+    <button class="btn" id="prev">← 上一步</button>
+    <button class="btn primary" id="play">▶ 自動播放</button>
+    <button class="btn" id="next">下一步 →</button>
+    <span class="sp"></span>
+    <label class="lbl" for="speed">速度</label>
+    <select id="speed"><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option></select>
+  </div>
+
+  <div class="main">
+    <section class="stage" id="stage" aria-live="polite"></section>
+    <aside class="math" id="math"></aside>
+  </div>
+
+  <div class="tape">
+    <span class="k">輸入</span><span class="v" id="tapeIn"></span>
+    <span class="k">輸出</span><span class="v out" id="tapeOut"></span>
+  </div>
+
+  <section class="lab" id="qkv">
+    <div class="lab-head">
+      <span class="kicker">放大看 Step 3</span>
+      <h2>Q、K、V 實驗室</h2>
+      <p>句子：「我 吃了 蘋果，它 很甜」。讀到「它」時，模型要從前文找出它指的是誰。拖動箭頭的端點，看注意力權重和「它」的新向量怎麼跟著變。</p>
+    </div>
+    <div class="lab-steps"><span><b>Q</b>：「它」想找什麼</span><span><b>K</b>：每個詞貼的標籤，拿來跟 Q 比對</span><span><b>V</b>：被選中時交出的內容</span></div>
+    <div class="lab-presets" id="labPresets"></div>
+    <div class="lab-grid">
+      <div>
+        <svg id="plane" viewBox="0 0 300 300" role="img" aria-label="Q 與 K 向量平面，可拖動端點"></svg>
+        <p class="foot" style="margin-top:8px">橘色是「它」的 Q，藍色是前文各詞的 K。兩個軸只是為了好懂而命名，真實模型的維度沒有這麼清楚的意義。</p>
+      </div>
+      <div class="lab-calc">
+        <div class="lbl">① 比對：分數 = q · k ÷ √d（d = 2）　② softmax 變成權重</div>
+        <div class="ltable" id="labScores"></div>
+        <div class="lbl">③ 依權重混合每個詞的 V（V 是另一組向量，跟 K 分開）</div>
+        <div class="vtab" id="labV"></div>
+        <div class="verdict" id="labVerdict"></div>
+        <p class="foot" style="margin:0">內積 q·k = |q||k|cos θ：方向越一致，分數越高。q 越長，分數差距越大，softmax 就越集中在一個詞上。試試「q 很短」和「q 很長」兩個預設。</p>
+      </div>
+    </div>
+  </section>
+
+  <p class="foot">說明：嵌入、位置編碼、注意力、FFN 的數值都由隨機初始化的小權重真實計算；切詞規則與最後的候選詞分數是為了示範而設定的，真實模型的權重來自大量文字的訓練。</p>
+</div>
+
+<script>
+(function(){
+const D=8, LAYERS=12, MAXTOK=14;
+const PRESETS=[
+  {q:"天空為什麼是藍色的？", a:"因為 陽光 中的 藍光 波長 較短 ， 容易 被 空氣 分子 散射 ， 所以 天空 看起來 是 藍色 的 。"},
+  {q:"什麼是機器學習？", a:"機器學習 是 讓 電腦 從 資料 中 找出 規律 ， 而 不是 靠 人 寫死 規則 的 方法 。"},
+  {q:"1 + 1 等於多少？", a:"1 + 1 等於 2 。"}
+];
+const CUSTOM_A="這是 一個 示意 模型 ， 它 不會 真的 理解 問題 ， 只 用來 示範 流程 。";
+const EOS="⟨結束⟩";
+const POOL=["的","是","。","，","我","因為","光","天空","可能","這","一個","在","有","會","所以","它","很","顏色","我們","其實","就是","然後","嗯"];
+const MERGES=["機器學習","為什麼","什麼","天空","藍色","機器","學習","人工","智慧","等於","多少","你好","可以","怎麼","因為","陽光","今天","天氣","語言","模型","電腦","資料","問題","如何","世界","台灣","喜歡","知道","告訴","時候","東西","意思","應該","明天","為何","哪裡","誰是"];
+const STAGES=[["01","切詞 Tokenize"],["02","嵌入 Embedding"],["03","注意力 Attention"],["04","層層堆疊 Layers"],["05","預測 Softmax"],["06","接回去 Loop"]];
+
+/* ---------- tiny math lib ---------- */
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function hashStr(s){let h=2166136261;for(const c of s){h^=c.codePointAt(0);h=Math.imul(h,16777619)}return h>>>0}
+function randn(r){let u=0;while(!u)u=r();const v=r();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v)}
+const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+function mat(rows,cols,seed,scale){const r=mulberry32(seed);return Array.from({length:rows},()=>Array.from({length:cols},()=>randn(r)*scale))}
+function vecMat(v,W){const c=W[0].length,o=new Array(c).fill(0);for(let i=0;i<v.length;i++)for(let j=0;j<c;j++)o[j]+=v[i]*W[i][j];return o}
+const dot=(a,b)=>a.reduce((s,x,i)=>s+x*b[i],0);
+function layerNorm(v){const m=v.reduce((a,b)=>a+b,0)/v.length;const va=v.reduce((a,b)=>a+(b-m)**2,0)/v.length;return v.map(x=>(x-m)/Math.sqrt(va+1e-5))}
+const gelu=x=>.5*x*(1+Math.tanh(Math.sqrt(2/Math.PI)*(x+.044715*x**3)));
+const WQ=mat(D,D,11,.8),WK=mat(D,D,12,.8),WV=mat(D,D,13,.6),W1=mat(D,16,14,.55),W2=mat(16,D,15,.4);
+const tokId=t=>t===EOS?50256:100+hashStr(t)%49900;
+function embed(t){const r=mulberry32(tokId(t)*7+3);return Array.from({length:D},()=>clamp(randn(r)*.7,-1.6,1.6))}
+function posEnc(p){return Array.from({length:D},(_,k)=>{const i=Math.floor(k/2);const a=p/Math.pow(10000,2*i/D);return k%2?Math.cos(a):Math.sin(a)})}
+function forward(toks){
+  const E=toks.map(embed),P=toks.map((_,i)=>posEnc(i)),X=E.map((e,i)=>e.map((v,k)=>v+P[i][k]));
+  const Xn=X.map(layerNorm),Q=Xn.map(x=>vecMat(x,WQ)),K=Xn.map(x=>vecMat(x,WK)),V=Xn.map(x=>vecMat(x,WV));
+  const n=toks.length,Sc=[],A=[];
+  for(let i=0;i<n;i++){
+    const row=[];for(let j=0;j<n;j++)row.push(j<=i?dot(Q[i],K[j])/Math.sqrt(D):null);
+    const m=Math.max(...row.filter(x=>x!==null));const ex=row.map(x=>x===null?0:Math.exp(x-m));const s=ex.reduce((a,b)=>a+b,0);
+    Sc.push(row);A.push(ex.map(x=>x/s));
+  }
+  const Z=A.map(a=>Array.from({length:D},(_,k)=>a.reduce((s,w,j)=>s+w*V[j][k],0)));
+  const H1=X.map((x,i)=>x.map((v,k)=>v+Z[i][k]));
+  const Hid=H1.map(h=>vecMat(layerNorm(h),W1)),G=Hid.map(r=>r.map(gelu)),F=G.map(g=>vecMat(g,W2));
+  const H2=H1.map((h,i)=>h.map((v,k)=>v+F[i][k]));
+  return {E,P,X,Q,K,V,Sc,A,Z,H1,Hid,G,F,H2};
+}
+
+/* ---------- tokenizer (illustrative) ---------- */
+function tokenize(s){
+  const out=[];let i=0;const cjk=/[㐀-鿿豈-﫿]/;
+  while(i<s.length){
+    const ch=s[i];
+    if(/\s/.test(ch)){i++;continue}
+    if(/[A-Za-z]/.test(ch)){let j=i;while(j<s.length&&/[A-Za-z']/.test(s[j]))j++;let w=s.slice(i,j);
+      if(w.length>6){while(w.length){out.push(w.slice(0,4));w=w.slice(4)}}else out.push(w);i=j;continue}
+    if(/[0-9]/.test(ch)){let j=i;while(j<s.length&&/[0-9.]/.test(s[j])&&j-i<3)j++;out.push(s.slice(i,j));i=j;continue}
+    if(cjk.test(ch)){const m=MERGES.find(w=>s.startsWith(w,i));if(m){out.push(m);i+=m.length;continue}}
+    out.push(ch);i++;
+  }
+  return out.slice(0,MAXTOK);
+}
+
+/* ---------- state ---------- */
+const S={prompt:"",ptoks:[],answer:[],gen:[],stage:0,query:null,temp:1,mode:"sample",picked:null,playing:false,speed:1,timers:[],fast:false};
+const seq=()=>S.ptoks.concat(S.gen);
+const done=()=>S.gen.length>0&&S.gen[S.gen.length-1]===EOS;
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const f2=v=>(v>=0?"":"−")+Math.abs(v).toFixed(2);
+function cellBg(v,scale){const m=Math.min(1,Math.abs(v)/(scale||1.6));return `background:color-mix(in oklab, ${v>=0?"var(--pos)":"var(--neg)"} ${Math.round(m*92)}%, var(--cell0))`}
+function warmBg(a){return `background:color-mix(in oklab, var(--warm) ${Math.round(Math.sqrt(a)*95)}%, var(--cell0))`}
+
+function cands(t){
+  const target=(t<S.answer.length&&t<S.answer.length+8)?S.answer[t]:EOS;
+  const r=mulberry32(hashStr(S.prompt)+t*977);
+  const pool=POOL.filter(w=>w!==target);
+  for(let i=pool.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[pool[i],pool[j]]=[pool[j],pool[i]]}
+  const c=[{w:target,z:5.1+r()*1.1,tgt:true}];
+  let z=3.9+r()*.6;
+  const extra=t>=S.answer.length-1&&target!==EOS?[EOS]:[];
+  extra.concat(pool).slice(0,7).forEach(w=>{c.push({w,z});z-=.3+r()*.6});
+  return c.sort((a,b)=>b.z-a.z);
+}
+function probs(c,T){const zs=c.map(x=>x.z/T),m=Math.max(...zs),e=zs.map(z=>Math.exp(z-m)),s=e.reduce((a,b)=>a+b,0);return e.map(v=>v/s)}
+function sampleIdx(p){if(S.mode==="greedy")return{idx:p.indexOf(Math.max(...p)),u:null};
+  const u=Math.random();let acc=0;for(let i=0;i<p.length;i++){acc+=p[i];if(u<=acc)return{idx:i,u}}return{idx:p.length-1,u}}
+
+/* ---------- timers ---------- */
+function later(fn,ms){S.timers.push(setTimeout(fn,ms/S.speed))}
+function clearTimers(){S.timers.forEach(clearTimeout);S.timers=[];S.fast=false}
+
+/* ---------- static UI ---------- */
+const $=id=>document.getElementById(id);
+$("presets").innerHTML=PRESETS.map((p,i)=>`<button type="button" class="pchip" data-p="${i}">${esc(p.q)}</button>`).join("");
+$("stepper").innerHTML=STAGES.map((s,i)=>`<button class="step" data-s="${i}"><small>${s[0]}</small><span>${s[1]}</span></button>`).join("");
+
+function load(q){
+  clearTimers();
+  const pre=PRESETS.find(p=>p.q===q.trim());
+  S.prompt=q.trim()||PRESETS[0].q;
+  S.ptoks=tokenize(S.prompt);
+  if(!S.ptoks.length)S.ptoks=["？"];
+  S.answer=(pre?pre.a:CUSTOM_A).split(" ");
+  S.gen=[];S.picked=null;S.query=null;
+  $("prompt").value=S.prompt;
+  document.querySelectorAll(".pchip").forEach(b=>b.setAttribute("aria-pressed",PRESETS[+b.dataset.p].q===S.prompt));
+  go(0);
+}
+
+function setPlaying(v){S.playing=v;$("play").textContent=v?"❚❚ 暫停":"▶ 自動播放"}
+
+function go(k){
+  clearTimers();
+  if(k<=3)S.picked=null;
+  if(k<=2)S.query=null;
+  S.stage=k;render();
+  if(S.playing)auto(k);
+}
+function auto(k){
+  if(k<4)later(()=>go(k+1),[5200,7000,9500,8500][k]);
+  else if(k===4){if(done()){setPlaying(false);return}
+    later(()=>{if(!S.picked)doSample();later(()=>go(5),2800)},3000)}
+  else if(k===5){later(()=>fastGen(),2000)}
+}
+
+function render(){
+  document.querySelectorAll(".step").forEach((b,i)=>{b.classList.toggle("on",i===S.stage);b.classList.toggle("past",i<S.stage)});
+  $("prev").disabled=S.stage===0;
+  const st=$("stage");
+  [rTok,rEmb,rAtt,rLay,rSoft,rLoop][S.stage](st);
+  $("math").innerHTML=MATH[S.stage];
+  tape();
+}
+function tape(){
+  $("tapeIn").textContent=S.prompt;
+  const out=S.gen.filter(t=>t!==EOS).join("");
+  $("tapeOut").innerHTML=esc(out)+(done()?` <span class="lbl">（生成結束）</span>`:`<span class="caret"></span>`);
+}
+const chip=(t,i,cls)=>`<div class="tk ${cls||""}"><span class="t">${esc(t)}</span><span class="id">${tokId(t)}</span></div>`;
+
+/* ---------- stage 1 ---------- */
+function rTok(el){
+  const t=S.ptoks,n=t.length;
+  el.innerHTML=`<div class="lbl">原始文字</div><div class="raw">${esc(S.prompt)}</div>
+  <div class="down anim" style="--i:1">↓ 切成 ${n} 個 token</div>
+  <div class="chips">${t.map((x,i)=>`<div class="tk pop" style="--i:${i+2}"><span class="t">${esc(x)}</span><span class="id">${tokId(x)}</span></div>`).join("")}</div>
+  <div class="down anim" style="--i:${n+3}">↓ 模型真正收到的，只有這串整數</div>
+  <div class="idseq mono anim" style="--i:${n+4}">[ ${t.map(tokId).join(", ")} ]</div>
+  ${S.gen.length?`<div class="down anim" style="--i:${n+5}">（另外已經生成了 ${S.gen.length} 個 token，會一起接在後面）</div>`:""}`;
+}
+
+/* ---------- stage 2 ---------- */
+function rEmb(el){
+  const toks=seq(),R=forward(toks);
+  const col=(v,i,d)=>`<div class="vcol anim" style="--i:${d}">${v.map(x=>`<span class="c" style="${cellBg(x)}" title="${f2(x)}"></span>`).join("")}</div>`;
+  let cells=`<div class="rowlbl"></div><div class="rowlbl mth">E[<i>t</i>]</div><div class="rowlbl">＋</div><div class="rowlbl mth"><i>p</i><sub>pos</sub></div><div class="rowlbl">＝</div><div class="rowlbl mth"><i>x</i></div>`;
+  toks.forEach((t,i)=>{
+    cells+=`<div class="tk ${i>=S.ptoks.length?"gen":""} anim" style="--i:${i*.5};padding-inline:2px"><span class="t" style="font-size:15px">${esc(t)}</span></div>
+    ${col(R.E[i],i,i*.5+2)}<div class="op">+</div>${col(R.P[i],i,i*.5+6)}<div class="op">=</div>${col(R.X[i],i,i*.5+10)}`;
+  });
+  el.innerHTML=`<div class="lbl">每個 token 查表得到一個 ${D} 維向量，再加上它的位置向量</div>
+  <div class="scroll"><div class="vgrid">${cells}</div></div>
+  <div class="legend"><span>負</span><span class="bar"></span><span>正</span><span>　滑鼠移到色塊上可看數值</span></div>
+  <div class="lbl" style="margin-top:6px">第一個 token「${esc(toks[0])}」的完整數字</div>
+  <div class="scroll"><div class="strip anim" style="--i:4">${R.X[0].map(v=>`<span class="c" style="${cellBg(v)}">${f2(v)}</span>`).join("")}</div></div>`;
+}
+
+/* ---------- stage 3 ---------- */
+function rAtt(el){
+  const toks=seq(),n=toks.length,R=forward(toks);
+  const q=S.query===null?n-1:S.query;
+  const a=R.A[q],s=R.Sc[q];
+  el.innerHTML=`<div class="lbl">查詢詞：<b style="color:var(--warm)">「${esc(toks[q])}」</b>（第 ${q+1} 個）。弧線越粗，代表它越注意那個詞。點任一個詞換查詢。</div>
+  <div class="scroll"><div class="att-inner" id="attInner"><svg id="arcs"></svg>
+    <div class="acols">${toks.map((t,j)=>`<div class="acol ${j>q?"masked":""}" data-q="${j}">
+      ${chip(t,j,(j===q?"sel ":"")+(j>=S.ptoks.length?"gen":""))}
+      <span class="score" title="q·k/√d">${s[j]===null?"—":f2(s[j])}</span>
+      <span class="bwrap"><span class="bfill" style="--i:${j}" data-h="${(a[j]*100).toFixed(1)}"></span></span>
+      <span class="pct">${j>q?"遮罩":Math.round(a[j]*100)+"%"}</span></div>`).join("")}</div>
+  </div></div>
+  <div class="rowhead"><span>第二列：分數 <span class="mono">q·k/√d</span></span><span>·</span><span>長條：softmax 後的權重 a</span></div>
+  <div class="twocol">
+    <div><div class="lbl">完整注意力矩陣 A（列 = 查詢，欄 = 被看的詞）</div>
+      <div class="scroll"><div class="heat" style="grid-template-columns:auto repeat(${n},16px)">${R.A.map((row,i)=>
+        `<div class="hl ${i===q?"on":""}">${esc(toks[i])}</div>`+row.map((v,j)=>j>i?`<span class="h m"></span>`:`<span class="h" data-q="${i}" style="${warmBg(v)}${i===q?";outline:1px solid var(--warm)":""}" title="${esc(toks[i])} → ${esc(toks[j])}：${(v*100).toFixed(1)}%"></span>`).join("")).join("")}</div></div></div>
+    <div style="flex:1 1 220px"><div class="lbl">加權後的輸出 z（「${esc(toks[q])}」從前文拿到的資訊）</div>
+      <div class="scroll"><div class="strip anim" style="--i:6">${R.Z[q].map(v=>`<span class="c" style="${cellBg(v,1)}">${f2(v)}</span>`).join("")}</div></div>
+      <p class="foot" style="margin-top:8px">右上三角是遮罩：生成時後面的詞還不存在，所以不能偷看。</p></div>
+  </div>`;
+  requestAnimationFrame(()=>{
+    el.querySelectorAll(".bfill").forEach(b=>b.style.height=b.dataset.h+"%");
+    drawArcs(q,a,true);
+  });
+}
+function drawArcs(q,a,anim){
+  const inner=$("attInner"),svg=$("arcs");if(!inner||!svg)return;
+  const cols=[...inner.querySelectorAll(".acol")];
+  const cx=c=>c.offsetLeft+c.offsetWidth/2,base=94,qx=cx(cols[q]);
+  svg.setAttribute("width",inner.scrollWidth);svg.setAttribute("height",base);
+  let html="";
+  cols.forEach((c,j)=>{if(j>q)return;const kx=cx(c),w=a[j];
+    const sw=(1+w*10).toFixed(1),op=(.18+.82*Math.sqrt(w)).toFixed(2);
+    const d=j===q?`M${qx-6},${base} C${qx-22},${base-40} ${qx+22},${base-40} ${qx+6},${base}`:
+      `M${qx},${base} Q${(qx+kx)/2},${base-Math.min(170,30+Math.abs(qx-kx)*.55)} ${kx},${base}`;
+    html+=`<path class="${anim?"draw":""}" pathLength="1" style="--i:${q-j};stroke-width:${sw};opacity:${op}" d="${d}"/>`;});
+  svg.innerHTML=html;
+}
+
+/* ---------- stage 4 ---------- */
+function rLay(el){
+  const toks=seq(),n=toks.length,R=forward(toks),L=n-1;
+  const strip=(v,sc,d)=>`<div class="scroll"><div class="strip anim" style="--i:${d}">${v.map(x=>`<span class="c" style="${cellBg(x,sc)}" title="${f2(x)}">${f2(x)}</span>`).join("")}</div></div>`;
+  const rows=[
+    ["<i>x</i>","最後一個詞「"+esc(toks[L])+"」進入這層",R.X[L],1.6],
+    ["Attn(LN(<i>x</i>))","注意力從前文拿到的資訊",R.Z[L],1],
+    ["<i>h</i> = <i>x</i> + Attn","殘差：加回原向量",R.H1[L],1.6],
+    ["GELU(<i>W</i><sub>1</sub>·LN(<i>h</i>))","展開成 16 維並過非線性",R.G[L],1.5],
+    ["<i>h</i>′ = <i>h</i> + <i>W</i><sub>2</sub>(…)","壓回 8 維、再加回去",R.H2[L],1.6]];
+  el.innerHTML=`<div class="lbl">Transformer 區塊 × ${LAYERS}（虛線框是下面實際算出數字的第 1 層）</div>
+  <div class="layers">${Array.from({length:LAYERS},(_,i)=>`<div class="layer ${i===0?"real":""}" style="--i:${i}">L${i+1}<em></em></div>`).join("")}</div>
+  <div class="flow">${rows.map((r,i)=>`<div class="frow anim" style="--i:${i*3+1}"><div class="fl"><b>${r[0]}</b><span>${r[1]}</span></div>${strip(r[2],r[3],i*3+2)}</div>`).join("")}</div>
+  <div class="twocol"><div>${geluSvg(R.Hid[L])}</div><p class="foot" style="flex:1 1 200px;margin:0">GELU 曲線：負的輸入大多被壓到接近 0，正的幾乎原樣通過。圓點是這一層 16 個隱藏單元的實際輸入值。沒有這種彎曲，疊再多層也只等於一個大矩陣乘法。</p></div>`;
+}
+function geluSvg(pts){
+  const W=220,H=110,x0=-3,x1=3,y0=-.6,y1=3;const X=x=>(x-x0)/(x1-x0)*W,Y=y=>H-(y-y0)/(y1-y0)*H;
+  let d="";for(let i=0;i<=60;i++){const x=x0+(x1-x0)*i/60;d+=(i?"L":"M")+X(x).toFixed(1)+","+Y(gelu(x)).toFixed(1)}
+  return `<svg class="gelu" width="${W}" height="${H+14}" viewBox="0 -2 ${W} ${H+16}" style="max-width:100%">
+  <line x1="0" x2="${W}" y1="${Y(0)}" y2="${Y(0)}" stroke="var(--line)"/><line x1="${X(0)}" x2="${X(0)}" y1="0" y2="${H}" stroke="var(--line)"/>
+  <path d="${d}" fill="none" stroke="var(--accent)" stroke-width="2"/>
+  ${pts.map((p,i)=>{const x=clamp(p,x0,x1);return `<circle class="anim" style="--i:${16+i*.4}" cx="${X(x).toFixed(1)}" cy="${Y(gelu(x)).toFixed(1)}" r="3.5" fill="var(--warm)"/>`}).join("")}
+  <text x="4" y="${H+12}">−3</text><text x="${W-12}" y="${H+12}">3</text><text x="${X(0)+4}" y="10">GELU(u)</text></svg>`;
+}
+
+/* ---------- stage 5 ---------- */
+function rSoft(el){
+  const toks=seq(),R=forward(toks),hL=layerNorm(R.H2[toks.length-1]);
+  if(done()&&!S.picked){el.innerHTML=`<div class="raw">模型已經輸出「${EOS}」，回答結束。</div><div><button class="btn primary" id="restart">換個問題再來一次</button></div>`;
+    $("restart").onclick=()=>{$("prompt").focus();$("prompt").select()};return}
+  const t=S.picked?S.picked.t:S.gen.length;
+  const c=cands(t),p=probs(c,S.temp),zmax=6.5;
+  el.innerHTML=`<div class="lbl">第 ${t+1} 個輸出詞。最後位置的向量 <span class="mono">h<sub>L</sub></span>（經過 ${LAYERS} 層）乘上輸出矩陣，得到每個候選詞的分數</div>
+  <div class="scroll"><div class="strip anim" style="--i:0">${hL.map(v=>`<span class="c" style="${cellBg(v)}">${f2(v)}</span>`).join("")}</div></div>
+  <div class="ctable" id="ctable"><span class="hd">候選詞</span><span class="hd">logit z</span><span class="hd">機率 P（softmax）</span>
+  ${c.map((x,i)=>`<span class="w anim ${x.tgt?"tgt":""}" style="--i:${i+1}" data-r="${i}">${esc(x.w)}</span>
+    <span class="hb lg anim" style="--i:${i+1}"><i data-w="${(x.z/zmax*100).toFixed(1)}"></i><b>${x.z.toFixed(2)}</b></span>
+    <span class="hb pr anim" style="--i:${i+1}"><i data-p="${i}"></i><b data-pl="${i}"></b></span>`).join("")}</div>
+  <div class="tools">
+    <label for="temp">溫度 <i style="font-family:var(--f-math)">T</i> = <b class="mono" id="tv">${S.temp.toFixed(1)}</b></label>
+    <input type="range" id="temp" min="0.2" max="2" step="0.1" value="${S.temp}">
+    <span class="seg"><button id="mGreedy" aria-pressed="${S.mode==="greedy"}">貪婪（取最大）</button><button id="mSample" aria-pressed="${S.mode==="sample"}">隨機取樣</button></span>
+    <button class="btn primary" id="sampleBtn" ${S.picked?"disabled":""}>抽一個詞</button>
+  </div>
+  <div class="cum" id="cum">${c.map((x,i)=>`<span class="sg" data-c="${i}">${esc(x.w)}</span>`).join("")}<span class="ptr" id="ptr" hidden></span></div>
+  <div class="result" id="result"></div>`;
+  const upd=()=>{const pp=probs(c,S.temp);
+    el.querySelectorAll("[data-p]").forEach(n=>n.style.width=(pp[+n.dataset.p]*100).toFixed(1)+"%");
+    el.querySelectorAll("[data-pl]").forEach(n=>n.textContent=(pp[+n.dataset.pl]*100).toFixed(1)+"%");
+    el.querySelectorAll("[data-c]").forEach(n=>n.style.flex=`${pp[+n.dataset.c]} 1 0`);};
+  requestAnimationFrame(()=>{el.querySelectorAll("[data-w]").forEach(n=>n.style.width=n.dataset.w+"%");upd();if(S.picked)showPick(false)});
+  $("temp").oninput=e=>{S.temp=+e.target.value;$("tv").textContent=S.temp.toFixed(1);upd()};
+  $("mGreedy").onclick=()=>{S.mode="greedy";$("mGreedy").setAttribute("aria-pressed",true);$("mSample").setAttribute("aria-pressed",false)};
+  $("mSample").onclick=()=>{S.mode="sample";$("mSample").setAttribute("aria-pressed",true);$("mGreedy").setAttribute("aria-pressed",false)};
+  $("sampleBtn").onclick=()=>{doSample();};
+}
+function doSample(){
+  if(done())return;
+  const t=S.gen.length,c=cands(t),p=probs(c,S.temp),{idx,u}=sampleIdx(p);
+  let tok=c[idx].w;if(t>=S.answer.length+8)tok=EOS;
+  S.gen.push(tok);S.picked={t,idx,u,p,tok};
+  if(S.stage===4)showPick(true);
+  tape();
+}
+function showPick(){
+  const pk=S.picked;if(!pk)return;
+  const btn=$("sampleBtn");if(btn)btn.disabled=true;
+  const row=document.querySelector(`[data-r="${pk.idx}"]`);if(row)row.parentElement&&row.classList.add("row-picked");
+  const ptr=$("ptr");
+  if(ptr){const pos=pk.u===null?pk.p.slice(0,pk.idx).reduce((a,b)=>a+b,0)+pk.p[pk.idx]/2:pk.u;
+    ptr.hidden=false;ptr.style.left="0%";ptr.textContent=pk.u===null?"argmax":"u = "+pk.u.toFixed(3);
+    requestAnimationFrame(()=>requestAnimationFrame(()=>ptr.style.left=(pos*100).toFixed(1)+"%"));}
+  $("result").innerHTML=`選中：<strong>${esc(pk.tok)}</strong>　<span class="mono" style="color:var(--muted)">P = ${(pk.p[pk.idx]*100).toFixed(1)}%</span>${pk.idx>0?`　<span style="color:var(--warm)">（不是機率最高的那個，這就是隨機取樣）</span>`:""}`;
+}
+
+/* ---------- stage 6 ---------- */
+function rLoop(el){
+  if(!S.picked&&!done()&&!S.fast)doSample();
+  const toks=seq(),last=toks.length-1;
+  el.innerHTML=`<div class="lbl">選出的詞接到序列尾端，變成下一輪的輸入</div>
+  <div class="chips" id="seqChips">${toks.map((t,i)=>`<div class="tk ${i>=S.ptoks.length?"gen":""} ${i===last&&S.picked?"pop":""}" style="--i:1"><span class="t">${esc(t)}</span><span class="id">${tokId(t)}</span></div>`).join("")}</div>
+  <div class="cycle anim" style="--i:3"><span>切詞</span><span class="ar">→</span><span>嵌入</span><span class="ar">→</span><span>注意力 + FFN × ${LAYERS}</span><span class="ar">→</span><span>softmax</span><span class="ar">→</span><span>取樣</span><span class="ar">→</span><span class="back">接回輸入 ↺</span></div>
+  <div class="tools anim" style="--i:4">
+    <button class="btn" id="again" ${done()?"disabled":""}>下一個詞：再走一次完整流程</button>
+    <button class="btn primary" id="fastBtn" ${done()?"disabled":""}>一路生成到結束</button>
+  </div>
+  <div class="log" id="log"></div>`;
+  $("again").onclick=()=>{setPlaying(false);go(2)};
+  $("fastBtn").onclick=()=>{clearTimers();fastGen()};
+}
+function fastGen(){
+  S.fast=true;
+  if(done()){S.fast=false;setPlaying(false);if(S.stage===5)rLoop($("stage"));return}
+  const t=S.gen.length,c=cands(t),p=probs(c,S.temp),{idx}=sampleIdx(p);
+  let tok=c[idx].w;if(t>=S.answer.length+8)tok=EOS;
+  S.gen.push(tok);S.picked=null;
+  if(S.stage===5){
+    const box=$("seqChips");
+    if(box){box.insertAdjacentHTML("beforeend",`<div class="tk gen pop"><span class="t">${esc(tok)}</span><span class="id">${tokId(tok)}</span></div>`)}
+    const log=$("log");
+    if(log){log.insertAdjacentHTML("afterbegin",`<div>步驟 ${t+1}：<b>${esc(tok)}</b>　P=${(p[idx]*100).toFixed(1)}%　次佳：${esc(c[idx===0?1:0].w)} ${(p[idx===0?1:0]*100).toFixed(1)}%</div>`)}
+  }
+  tape();
+  if(done()){S.timers.push(setTimeout(()=>{S.fast=false;setPlaying(false);const a=$("again"),f=$("fastBtn");if(a)a.disabled=true;if(f)f.disabled=true},10));return}
+  S.timers.push(setTimeout(fastGen,650/S.speed));
+}
+
+/* ---------- math margin ---------- */
+const MATH=[
+`<span class="kicker">Step 1 · Tokenization</span><h2>把文字切成 token</h2>
+<p>模型看不懂字，只看得懂數字。第一步是把句子切成 token：常一起出現的字串片段。中文常是一兩個字一組，英文常是一個單字或單字的一段。每個 token 對應詞表裡的一個編號。</p>
+<div class="eq">「天空為什麼…」 ↦ (<i>t</i><sub>1</sub>, <i>t</i><sub>2</sub>, …, <i>t<sub>n</sub></i>)</div>
+<div class="eq"><i>t<sub>i</sub></i> ∈ {0, 1, …, |<i>V</i>| − 1}</div>
+<p class="note">真實模型用 <b>BPE（位元組對編碼）</b>：從大量文字中反覆把最常相鄰的片段合併成新 token。GPT-3 的詞表大小 |V| = <b>50,257</b>。這一頁的切法與編號只是示意。</p>`,
+`<span class="kicker">Step 2 · Embedding</span><h2>每個 token 變成一個向量</h2>
+<p>編號本身沒有意義，所以模型用一張很大的表 <i>E</i> 查出每個 token 的向量。訓練之後，意思相近的詞，向量也會靠得近。再加上位置向量 <i>p</i>，模型才分得出誰在前、誰在後。</p>
+<div class="eq"><i>x<sub>i</sub></i> = <i>E</i>[<i>t<sub>i</sub></i>] + <i>p<sub>i</sub></i>,　<i>E</i> ∈ ℝ<sup>|<i>V</i>|×<i>d</i></sup></div>
+<div class="eq"><i>p</i><sub>pos, 2<i>k</i></sub> = sin(pos / 10000<sup>2<i>k</i>/<i>d</i></sup>)</div>
+<div class="eq"><i>p</i><sub>pos, 2<i>k</i>+1</sub> = cos(pos / 10000<sup>2<i>k</i>/<i>d</i></sup>)</div>
+<p class="note">這裡 <b>d = 8</b> 方便看；GPT-3 的 <b>d = 12,288</b>。上面這組 sin/cos 是原始 Transformer 論文的位置編碼，近年的模型多用 RoPE 等旋轉式位置編碼，概念相同。</p>`,
+`<span class="kicker">Step 3 · Self-Attention</span><h2>每個詞回頭看前面的詞</h2>
+<p>每個位置算出三個向量：查詢 <i>q</i>（我在找什麼）、鍵 <i>k</i>（我有什麼）、值 <i>v</i>（我能提供什麼）。<i>q</i> 跟每個 <i>k</i> 做內積得到相關分數，softmax 變成權重，再用權重把 <i>v</i> 加起來。</p>
+<div class="eq"><i>q<sub>i</sub></i> = <i>x<sub>i</sub>W<sub>Q</sub></i>,　<i>k<sub>j</sub></i> = <i>x<sub>j</sub>W<sub>K</sub></i>,　<i>v<sub>j</sub></i> = <i>x<sub>j</sub>W<sub>V</sub></i></div>
+<div class="eq"><i>s<sub>ij</sub></i> = <i>q<sub>i</sub></i> · <i>k<sub>j</sub></i> / √<i>d</i>　（<i>j</i> &gt; <i>i</i> 時 = −∞）</div>
+<div class="eq"><i>a<sub>ij</sub></i> = e<sup><i>s<sub>ij</sub></i></sup> / Σ<sub><i>k</i></sub> e<sup><i>s<sub>ik</sub></i></sup></div>
+<div class="eq"><i>z<sub>i</sub></i> = Σ<sub><i>j</i></sub> <i>a<sub>ij</sub> v<sub>j</sub></i></div>
+<p class="note">除以 √d 是為了讓分數不要隨維度變太大，否則 softmax 會變得極端。真實模型同時跑很多組注意力（<b>多頭</b>），GPT-3 每層 <b>96 頭</b>。</p>
+<button class="btn" id="toLab" type="button">還是不懂 Q、K、V？打開實驗室 ↓</button>`,
+`<span class="kicker">Step 4 · FFN & Residual</span><h2>前饋網路，然後重複很多層</h2>
+<p>注意力負責讓詞跟詞交換資訊；前饋網路（FFN）則對每個位置各自做非線性轉換，大量「知識」被認為存在這裡的權重中。兩者的結果都用加法疊回原向量（殘差連接），資訊才能一路傳下去。</p>
+<div class="eq"><i>h</i> = <i>x</i> + Attn(LN(<i>x</i>))</div>
+<div class="eq"><i>h</i>′ = <i>h</i> + <i>W</i><sub>2</sub> · GELU(<i>W</i><sub>1</sub> · LN(<i>h</i>))</div>
+<div class="eq">LN(<i>v</i>) = (<i>v</i> − μ) / σ</div>
+<div class="eq">GELU(<i>u</i>) = <i>u</i> · Φ(<i>u</i>)</div>
+<p class="note">一組「注意力 + FFN」叫一個 Transformer 區塊。這裡畫 12 層，只實際算了第 1 層；GPT-3 有 <b>96 層</b>，FFN 隱藏層是 d 的 <b>4 倍</b>寬。</p>`,
+`<span class="kicker">Step 5 · Softmax & Sampling</span><h2>把向量變成下一個詞的機率</h2>
+<p>最後一個位置的向量乘上輸出矩陣 <i>W<sub>U</sub></i>，詞表裡每個 token 都得到一個分數（logit）。softmax 把分數轉成加總為 1 的機率。溫度 <i>T</i> 越低越保守，越高越隨機。把溫度拉到 2 再抽抽看。</p>
+<div class="eq"><i>z</i> = <i>h<sub>L</sub> W<sub>U</sub></i><sup>⊤</sup> ∈ ℝ<sup>|<i>V</i>|</sup></div>
+<div class="eq"><i>P</i>(<i>w</i>) = e<sup><i>z<sub>w</sub></i>/<i>T</i></sup> / Σ<sub><i>v</i></sub> e<sup><i>z<sub>v</sub></i>/<i>T</i></sup></div>
+<div class="eq"><i>u</i> ~ U(0, 1)，選累積機率第一個 ≥ <i>u</i> 的詞</div>
+<p class="note">這一步的候選詞和 logit 是為了示範而設定的劇本；真實模型會從訓練好的權重算出<b>整個詞表</b>的分數。表中只列前 8 名，機率是在這 8 個之間重新正規化的。</p>`,
+`<span class="kicker">Step 6 · Autoregression</span><h2>接回輸入，再跑一次</h2>
+<p>選出的詞接到序列尾端，整個流程再跑一遍，預測再下一個詞。一次只產生一個 token，直到產生「結束」符號。回答之所以一個字一個字冒出來，就是這個原因。</p>
+<div class="eq"><i>P</i>(<i>y</i><sub>1</sub>…<i>y<sub>m</sub></i> | <i>x</i>) = Π<sub><i>t</i></sub> <i>P</i>(<i>y<sub>t</sub></i> | <i>x</i>, <i>y</i><sub>&lt;<i>t</i></sub>)</div>
+<p class="note">實務上會用 <b>KV 快取</b>：前面 token 的 <i>k</i>、<i>v</i> 算過就存起來，每一步只需要替新的 token 計算，不必整句重算。</p>`
+];
+
+/* ---------- events ---------- */
+document.addEventListener("click",e=>{
+  const p=e.target.closest(".pchip");if(p){setPlaying(false);load(PRESETS[+p.dataset.p].q);return}
+  const s=e.target.closest(".step");if(s){setPlaying(false);go(+s.dataset.s);return}
+  const q=e.target.closest("[data-q]");if(q&&S.stage===2){S.query=+q.dataset.q;rAtt($("stage"));return}
+});
+$("form").addEventListener("submit",e=>{e.preventDefault();setPlaying(false);load($("prompt").value)});
+$("prev").onclick=()=>{setPlaying(false);if(S.stage>0)go(S.stage-1)};
+$("next").onclick=()=>{setPlaying(false);
+  if(S.stage===4){if(!S.picked&&!done())doSample();go(5)}
+  else if(S.stage===5){if(!done())go(2)}
+  else go(S.stage+1)};
+$("play").onclick=()=>{if(S.playing){setPlaying(false);clearTimers();return}
+  if(done())load(S.prompt);setPlaying(true);go(S.stage)};
+$("speed").onchange=e=>{S.speed=+e.target.value;document.documentElement.style.setProperty("--spd",S.speed)};
+let rt;window.addEventListener("resize",()=>{clearTimeout(rt);rt=setTimeout(()=>{if(S.stage===2){const n=seq().length,q=S.query===null?n-1:S.query;drawArcs(q,forward(seq()).A[q],false)}},120)});
+
+load(PRESETS[0].q);
+})();
+
+/* ---------- QKV lab ---------- */
+(function(){
+const FEAT=["人物","動作","水果","甜"];
+const WORDS=[
+  {w:"我",  v:[1,0,0,0]},
+  {w:"吃了",v:[0,1,0,0]},
+  {w:"蘋果",v:[0,0,1,.8]}
+];
+const X_IT=[.1,0,.1,0];
+const LP=[
+  {name:"它 → 蘋果",q:[2,.3],k:[[.2,2],[-1,-.8],[2,.2]]},
+  {name:"換成「他很餓」：q 轉向人",q:[.3,2],k:[[.2,2],[-1,-.8],[2,.2]]},
+  {name:"q 很短：大家平分",q:[.4,.06],k:[[.2,2],[-1,-.8],[2,.2]]},
+  {name:"q 很長：幾乎只看一個",q:[3,.45],k:[[.2,2],[-1,-.8],[2,.2]]}
+];
+const L={q:LP[0].q.slice(),k:LP[0].k.map(a=>a.slice()),preset:0};
+const $=id=>document.getElementById(id);
+const svg=$("plane"),S=45,O=150;
+const px=u=>O+u*S,py=u=>O-u*S;
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const fmt=v=>(v<0?"−":"")+Math.abs(v).toFixed(2);
+
+$("labPresets").innerHTML=LP.map((p,i)=>`<button type="button" class="pchip" data-lp="${i}">${esc(p.name)}</button>`).join("");
+
+function draw(){
+  let g="";
+  for(let i=-3;i<=3;i++){g+=`<line class="gl" x1="${px(i)}" x2="${px(i)}" y1="${py(3.2)}" y2="${py(-3.2)}"/><line class="gl" y1="${py(i)}" y2="${py(i)}" x1="${px(-3.2)}" x2="${px(3.2)}"/>`}
+  g+=`<line class="ax" x1="${px(-3.2)}" x2="${px(3.2)}" y1="${O}" y2="${O}"/><line class="ax" y1="${py(-3.2)}" y2="${py(3.2)}" x1="${O}" x2="${O}"/>
+  <text class="axt" x="${px(3.2)}" y="${O-5}" text-anchor="end">像「東西」→</text><text class="axt" x="${O+5}" y="${py(3.2)+8}">↑ 像「人」</text>
+  <defs><marker id="mk" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="var(--accent)"/></marker>
+  <marker id="mq" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="var(--warm)"/></marker></defs>`;
+  L.k.forEach((k,i)=>{g+=arrow(k,"var(--accent)","mk","k("+WORDS[i].w+")","k"+i)});
+  g+=arrow(L.q,"var(--warm)","mq","q(它)","q");
+  svg.innerHTML=g;
+}
+function arrow(v,col,mk,label,id){
+  const x=px(v[0]),y=py(v[1]),len=Math.hypot(v[0],v[1])||1,lx=x+v[0]/len*16,ly=y-v[1]/len*16;
+  return `<line x1="${O}" y1="${O}" x2="${x}" y2="${y}" stroke="${col}" stroke-width="${id==="q"?3:2}" marker-end="url(#${mk})"/>
+  <text class="vl" x="${lx}" y="${ly+5}" text-anchor="middle" fill="${col}">${esc(label)}</text>
+  <circle class="hdl" data-h="${id}" cx="${x}" cy="${y}" r="11" fill="${col}" fill-opacity=".18" stroke="${col}" stroke-width="1.5"/>`;
+}
+function calc(){
+  const sc=L.k.map(k=>(L.q[0]*k[0]+L.q[1]*k[1])/Math.SQRT2);
+  const m=Math.max(...sc),e=sc.map(s=>Math.exp(s-m)),sum=e.reduce((a,b)=>a+b,0),a=e.map(x=>x/sum);
+  $("labScores").innerHTML=WORDS.map((W,i)=>{const raw=L.q[0]*L.k[i][0]+L.q[1]*L.k[i][1];
+    return `<span class="w">${esc(W.w)}</span><span class="n">q·k = ${fmt(raw)}</span><span class="n">÷√2 = ${fmt(sc[i])}</span>
+    <span class="hb pr"><i style="width:${(a[i]*100).toFixed(1)}%"></i><b>${(a[i]*100).toFixed(1)}%</b></span>`}).join("");
+  const z=FEAT.map((_,f)=>WORDS.reduce((s,W,i)=>s+a[i]*W.v[f],0));
+  const out=z.map((v,f)=>v+X_IT[f]);
+  const cell=v=>`<span class="vc" style="background:color-mix(in oklab, var(--warm) ${Math.round(Math.min(1,v)*85)}%, var(--cell0))">${v.toFixed(2)}</span>`;
+  $("labV").innerHTML=`<span></span>${FEAT.map(f=>`<span class="hd">${f}</span>`).join("")}`+
+    WORDS.map((W,i)=>`<span class="rl">v(${esc(W.w)}) <small>× ${(a[i]*100).toFixed(0)}%</small></span>${W.v.map(cell).join("")}`).join("")+
+    `<span class="sep"></span><span class="rl">z <small>= Σ a·v</small></span>${z.map(cell).join("")}`+
+    `<span class="rl">x(它) <small>原本</small></span>${X_IT.map(cell).join("")}`+
+    `<span class="rl"><b>x + z</b> <small>新的「它」</small></span>${out.map(cell).join("")}`;
+  const top=a.indexOf(Math.max(...a));
+  $("labVerdict").innerHTML=a[top]>.6
+    ?`「它」的新向量主要帶著 <strong>${esc(WORDS[top].w)}</strong> 的意思（${(a[top]*100).toFixed(0)}%）。原本空空的代名詞，現在知道自己指的是誰了。`
+    :`權重比較分散，「它」把幾個詞的意思混在一起，最多的是 <strong>${esc(WORDS[top].w)}</strong>（${(a[top]*100).toFixed(0)}%）。模型還不確定「它」指誰。`;
+}
+function update(){draw();calc();
+  document.querySelectorAll("[data-lp]").forEach(b=>b.setAttribute("aria-pressed",+b.dataset.lp===L.preset))}
+
+let drag=null;
+function toUnits(ev){const pt=svg.createSVGPoint();pt.x=ev.clientX;pt.y=ev.clientY;const p=pt.matrixTransform(svg.getScreenCTM().inverse());
+  const c=v=>Math.round(Math.max(-3,Math.min(3,v))*10)/10;return [c((p.x-O)/S),c((O-p.y)/S)]}
+svg.addEventListener("pointerdown",ev=>{const h=ev.target.closest("[data-h]");if(!h)return;drag=h.dataset.h;svg.setPointerCapture(ev.pointerId);ev.preventDefault()});
+svg.addEventListener("pointermove",ev=>{if(!drag)return;const u=toUnits(ev);if(drag==="q")L.q=u;else L.k[+drag.slice(1)]=u;L.preset=-1;update()});
+const end=()=>{drag=null};svg.addEventListener("pointerup",end);svg.addEventListener("pointercancel",end);
+document.addEventListener("click",ev=>{
+  const b=ev.target.closest("[data-lp]");if(b){const p=LP[+b.dataset.lp];L.q=p.q.slice();L.k=p.k.map(x=>x.slice());L.preset=+b.dataset.lp;update();return}
+  if(ev.target.closest("#toLab"))$("qkv").scrollIntoView({behavior:"smooth",block:"start"});
+});
+update();
+})();
+</script>
