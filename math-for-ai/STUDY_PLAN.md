@@ -4,7 +4,7 @@
 
 ## 目的
 
-從基礎數學、矩陣、機器學習一路到深度學習和 Transformer，逐步補齊 AI 工程師的模型原理與訓練實作能力。
+從基礎數學、矩陣、機器學習一路到深度學習和 Transformer，逐步補齊 AI 工程師的模型原理與訓練實作能力。以 RAG、檢索、評估、fine-tuning 為實務出發點，做到能用白話解釋、手寫核心運算、以數字驗證。這是唯一的正式課程規劃與教學規範；實際進度由 PROGRESS.md 獨立維護。
 
 以 24 個「學習週」為順序，預計 2027 年 1～6 月進行。週次代表學習單元，不是硬性截止日；如果因求職、上班、生活而暫停，直接從 [PROGRESS.md](PROGRESS.md) 記載的下一步接續，不需要重新開始或趕進度。
 
@@ -32,7 +32,7 @@
 | W05 | 函數、極限直覺、微分、Chain Rule | 切線斜率、複合函數 | 手算簡單導數、用有限差分驗證 |
 | W06 | 偏微分、梯度、Gradient Descent | 2D/3D loss surface、學習率調整 | 從零實作梯度下降，辨識收斂、震盪、發散 |
 | W07 | 機率、條件機率、貝氏定理 | 貝氏更新、分類機率模擬 | 手算條件機率，辨識 P(A given B) 與 P(B given A) |
-| W08 | 期望值、變異數、常見分布、抽樣與 Bootstrap | 分布、抽樣、估計不確定性 | 用 NumPy 做抽樣，理解估計量波動 |
+| W08 | 期望值、變異數、常見分布、抽樣與 Bootstrap | 分布、抽樣、估計不確定性 | 用 NumPy 做抽樣，理解估計量波動與評估差異的統計不確定性 |
 
 現成教材：[梯度下降](lessons/08-gradient-descent/viz.html) · [NumPy 練習](lessons/08-gradient-descent/exercise.ipynb)。
 
@@ -47,7 +47,7 @@
 | W11 | Decision Tree、Random Forest | 特徵分裂、投票 | 解釋 impurity、分裂與 ensemble |
 | W12 | KNN、SVM | 鄰近分類與 Margin | 比較距離分類與最大間隔 |
 | W13 | K-Means、PCA | 分群、主成分投影 | 實作 K-means 核心更新，解釋 PCA |
-| W14 | Train/validation/test、Cross Validation、Precision、Recall、F1、Overfitting、Regularization | Confusion matrix、learning curves | 避免資料洩漏，正確比較模型 |
+| W14 | Train/validation/test、Cross Validation、Precision、Recall、F1、Overfitting、Regularization | Confusion matrix、learning curves | 避免資料洩漏，正確比較模型；補充檢索指標 Recall@k、MRR、nDCG |
 
 現成教材：[線性回歸](lessons/09-linear-regression/viz.html) · [NumPy 練習](lessons/09-linear-regression/exercise.ipynb)。
 
@@ -79,20 +79,45 @@
 | W23 | Transformer Block、Positional Encoding、Residual、LayerNorm | Transformer 資料流 | 解釋向量如何在各層流動 |
 | W24 | LoRA、Fine-tuning、模型評估 | 低秩矩陣更新、小型訓練實驗 | 說明 LoRA 作用，完成可重現的微調或小型訓練實驗 |
 
-可參考既有 [LLM Pipeline](../llm-pipeline.html) 與 [Token Journey](../token-journey.html)，並於哲學 LLM 專案嘗試模型、檢索品質與評估比較。W24 的微調實驗須依硬體資源與模型大小調整。
+可參考既有 [LLM Pipeline](../llm-pipeline.html) 與 [Token Journey](../token-journey.html)，並於哲學 LLM 專案嘗試模型、檢索品質與評估比較。W24 的微調實驗須依硬體資源與模型大小調整，並記錄模型評估、推論資源需求與部署限制。
 
 ## 每課怎麼進行
 
+不用重學 Python，但數學要從直覺講起、不跳步。全程繁體中文，術語保留英文。當學習者問「為什麼」，先確認其目前理解，再補缺漏；理解或計算有誤就直接指出，並善用 RAG、RAGAS、embedding、fine-tuning 等實務例子。
+
 1. 以一個實際 AI 工程問題開場。
 2. 從直覺與圖像解釋，逐步推導數學公式。
-3. 操作或新增單一 HTML 互動視覺化，先預測結果再觀察。
+3. 操作或新增單一 HTML 互動視覺化，先預測結果再觀察，例如從正規化 embedding、Linear layer、attention 或模型評估切入。
 4. 用 NumPy 自己完成核心運算，完成 assert 檢查；必要時另做 scikit-learn / PyTorch 實驗。
-5. 用自己的話說出原理、假設、適用情境及限制。
+5. 用自己的話說出原理、假設、適用情境及限制，在 notes.md 記錄理解與疑問。
 6. 完成小測驗、記錄心得，更新 PROGRESS.md，只在理解與實作達到驗收標準後標記完成。
+
+## 教材與程式規則
+
+每課以兩個核心產出為主：`viz.html`（看懂）及 `exercise.ipynb`（自己練習）。學習者自行撰寫 `notes.md`，AI 不覆蓋。進階框架實驗可另設檔案，不用複雜前後端。
+
+### viz.html
+
+- 單一 HTML 檔，不需要建置，瀏覽器直接開啟。可從 cdnjs 載入函式庫，但優先使用原生 Canvas / SVG。
+- 必須可互動，例如拖曳向量、滑桿調參數、按鈕切換情境。
+- 即時展示完整計算式與數字，例如 `A·B = 3×1.5 + 1×3 = 7.50`，不只顯示結果。
+- 至少一段連結實務用途，例如檢索排序、attention 權重、評估分數。
+- 沿用第一課的冷調灰藍底、藍／橘主色、綠色表示最佳或正確；標題 Noto Serif TC、內文 Noto Sans TC、數字 IBM Plex Mono（tabular-nums）。
+- 支援深淺色（prefers-color-scheme + CSS 變數）與手機排版。結尾整理「帶走的三件事」。
+
+### exercise.ipynb
+
+- 基礎練習只使用 NumPy（繪圖可加 Matplotlib）；不要以 sklearn 或 PyTorch 現成函式取代核心演算法。
+- 給骨架、TODO、提示、assert，不直接替學習者填完；答案應另置於最後可摺疊 cell，或學習者開口才給。
+- 每題標示難度：🟢 基本、🟡 需要想、🔴 挑戰。
+- 最後使用相同輸入跑一遍，與 viz.html 數字核對。
+- 進階實驗可用 scikit-learn / PyTorch；視覺化可考慮 Plotly 或 Streamlit，但不把 UI 開發當成理解原理。
 
 ## 學習順序與實際目錄
 
-課程週次 W01～W24 與既有 lessons/NN-slug 的編號不同。既有教材不重新命名、不移動；新教材依實際未使用的 lesson 編號新增，在課程索引標明對應週次。
+課程週次 W01～W24 與既有 lessons/NN-slug 的編號不同。既有教材不重新命名、不移動；新教材依實際未使用的 lesson 編號新增，在課程索引標明對應週次。新增或修正教材時同步維護 index.html 連結及 PROGRESS.md 的教材狀態；不要把教材完成當成學習完成。
+
+每次學習開始前讀 PROGRESS.md 的續學位置；學習結束前記錄上次完成內容、疑問、日期及下一個具體任務。只有學習者確認理解並達到驗收標準後，才勾選完成。暫停後先複習，不必趕進度或重學整套。
 
 ### 關於研究所
 

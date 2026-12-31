@@ -81,6 +81,12 @@
 |---|---|---|---|---|
 | 2026-12-31 | W01 前 | 建立 24 週學習路線與續學紀錄 | 尚未正式學習 | 開始向量第一課 |
 
+### 教材與文件歷史
+
+- 2026-10-09：建立計畫，第 01 課 viz 完成，exercise 待做。
+- 後續新增矩陣 viz、LLM 補充教材、梯度下降與線性回歸的 viz 及 exercise 骨架。
+- 2026-12-31：建立 24 週學習計畫與續學紀錄；將重複的學習路線和教學規則合併至 STUDY_PLAN.md。學習者尚未確認完成 W01。
+
 ### 每次可以交給 AI 或 Codex 的續學指令
 
-> 請先讀取 math-for-ai/STUDY_PLAN.md、math-for-ai/PROGRESS.md 和 math-for-ai/CLAUDE.md，根據「下次從這裡開始」延續學習。先確認我的理解，再逐步講解、實作或測驗；不要提前替我勾選完成。結束前更新 PROGRESS.md，記下下一個具體任務。
+> 請先讀取 根目錄 README.md、math-for-ai/STUDY_PLAN.md 和 math-for-ai/PROGRESS.md，根據「下次從這裡開始」延續學習。先確認我的理解，再逐步講解、實作或測驗；不要提前替我勾選完成。結束前更新 PROGRESS.md，記下下一個具體任務。
