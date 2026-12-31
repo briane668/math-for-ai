@@ -60,13 +60,14 @@ math-for-ai/
 | # | 主題 | 從哪個實務問題切入 | 狀態 |
 |---|------|------------------|------|
 | 01 | 向量、內積、cosine similarity | 為什麼要正規化 embedding？ | ✅ viz 完成 |
-| 02 | 矩陣乘法與線性變換 | embedding 經過一層 Linear 發生了什麼？ | ⬜ |
+| 02 | 矩陣乘法與線性變換 | embedding 經過一層 Linear 發生了什麼？ | ✅ viz 完成 |
 | 03 | softmax 與 temperature | temperature 調高為什麼回答變亂？ | ⬜ |
 | 04 | Scaled dot-product attention | Q、K、V 各是什麼？為什麼要除以 √d？ | ⬜ |
 | 05 | 機率：條件機率與貝氏 | LLM 的 next-token 機率、reranker 分數怎麼解讀？ | ⬜ |
 | 06 | 檢索評估指標 | Recall@k、MRR、nDCG 差在哪？該看哪個？ | ⬜ |
 | 07 | 統計顯著與 bootstrap | 新版 RAG 分數高 2%，是真的變好還是雜訊？ | ⬜ |
-| 08 | 梯度與反向傳播直覺 | fine-tuning 時 learning rate 為什麼這麼關鍵？ | ⬜ |
+| 08 | 梯度下降（反向傳播另待擴充） | fine-tuning 時 learning rate 為什麼這麼關鍵？ | ✅ viz / exercise 骨架完成 |
+| 09 | 線性回歸與 MSE | 如何用 token 數預估延遲？ | ✅ viz / exercise 骨架完成 |
 | 選修 | PCA 降維 | 怎麼把 embedding 畫成 2D 看分群？ | ⬜ |
 
 節奏：每週約 2 課，先完成 01–07；08 與選修視情況延後。
@@ -74,3 +75,5 @@ math-for-ai/
 ## 進度
 
 - 2026-10-09：建立計畫；第 01 課 viz 完成，exercise 待做。
+
+- 新增課程目錄、ML/DL 延伸學習路線（`ROADMAP.md`）及第 08、09 課互動教材與練習骨架；TODO 由學習者完成。
