@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>什麼是內積</title>
+<meta name="claude:search" content="給初學者的內積互動課（繁體中文）。調整口味找最合的手搖飲、用格子看乘完再加、拖曳箭頭看正負，再看為什麼需要 cosine similarity，最後有小測驗。Interactive intro to the dot product.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@700;900&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+:root{color-scheme:light;--bg:#f2f4f7;--surface:#fff;--ink:#18212c;--muted:#5a6676;--line:#cfd7e1;--a:#2563c9;--b:#c44d17;--good:#1a7a4f;--c:#7446b0;
+--land:#dfeadb;--road:#fbfcf8;--tree:#8fb98a;--water:#b9d9ee;--cat:#f0a04b;--paper:#e6ecf5}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#11151b;--surface:#181e26;--ink:#e3e8ef;--muted:#a0acbb;--line:#36414f;--a:#6fa3ff;--b:#ff8a52;--good:#4cc78f;--c:#bb9cff;--land:#1e2c27;--road:#2b3a35;--tree:#3d6a4c;--water:#1f4259;--cat:#f0a04b;--paper:#1b2430}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#11151b;--surface:#181e26;--ink:#e3e8ef;--muted:#a0acbb;--line:#36414f;--a:#6fa3ff;--b:#ff8a52;--good:#4cc78f;--c:#bb9cff;--land:#1e2c27;--road:#2b3a35;--tree:#3d6a4c;--water:#1f4259;--cat:#f0a04b;--paper:#1b2430}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.75 "Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;overflow-x:clip}
+section,header{padding:44px 20px}
+section:nth-of-type(even){background:var(--paper)}
+.in{max-width:1120px;margin:auto}
+h1,h2{font-family:"Noto Serif TC","Songti TC",serif;line-height:1.25;margin:0 0 12px;text-wrap:balance}
+h1{font-weight:900;font-size:clamp(34px,5vw,50px)}h2{font-size:clamp(25px,3.4vw,33px)}
+p{margin:0 0 14px;max-width:36em}
+.lab{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:28px;align-items:center;margin-top:22px}
+@media(max-width:760px){.lab{grid-template-columns:minmax(0,1fr);gap:18px}section,header{padding:32px 16px}}
+svg.stage{display:block;width:100%;border-radius:12px;background:var(--land);user-select:none;-webkit-user-select:none}
+svg text{font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;font-size:20px;font-weight:500;fill:var(--ink);paint-order:stroke;stroke:var(--land);stroke-width:5px;stroke-linejoin:round}
+.h{cursor:grab;touch-action:none;outline:none}.h:active{cursor:grabbing}.h:focus-visible .ring{stroke:var(--ink);stroke-width:4}
+.num,.calc{font-family:"IBM Plex Mono",ui-monospace,Consolas,monospace;font-variant-numeric:tabular-nums}
+.num{font-size:42px;font-weight:500;line-height:1.3;margin:0 0 6px}
+.calc{font-size:15px;line-height:1.9;margin:0 0 14px;overflow-wrap:anywhere}
+.x{color:var(--a)}.y{color:var(--b)}.ok{color:var(--good);font-weight:700}
+.say{min-height:3.5em}
+button{font:inherit;font-size:16px;min-height:44px;min-width:44px;padding:6px 16px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink);cursor:pointer}
+button:hover{border-color:var(--a)}button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(--a);outline-offset:2px}
+button.go,button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.row{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 14px}
+label{display:block;margin-bottom:10px}input[type=range]{width:100%;height:32px;accent-color:var(--a);display:block}
+.note{color:var(--muted);font-size:15px}
+.q{border-top:1px solid var(--line);padding:18px 0}.q p{margin-bottom:10px}
+.three{padding-left:1.3em;margin:0 0 24px}.three li{margin-bottom:8px}
+a{color:var(--a)}
+
+.z{color:var(--c)}
+.rank{list-style:none;margin:0;padding:12px;background:var(--land);border-radius:12px;display:grid;gap:8px}
+.rank button{display:grid;grid-template-columns:34px 5.2em minmax(0,1fr) 2.2em;gap:10px;align-items:center;width:100%;text-align:left;padding:6px 12px;min-height:58px}
+.rank button[aria-pressed=true]{background:var(--surface);color:var(--ink);border:3px solid var(--ink);padding:4px 10px}
+.rank svg{width:32px;height:42px}.rank .s{font:500 22px "IBM Plex Mono",monospace;text-align:right}
+.bar{height:20px;position:relative;background:linear-gradient(var(--muted),var(--muted)) 50%/2px 100% no-repeat}.bar i{position:absolute;top:0;bottom:0;border-radius:3px;transition:left .2s,width .2s}
+@media(prefers-reduced-motion:reduce){.bar i{transition:none}}
+.sl{display:grid;grid-template-columns:minmax(0,1fr) 7.2em;gap:10px;align-items:center;margin:0 0 6px}.sl output{text-align:right;font-weight:500}
+.msg{min-height:3.5em}.task{font-weight:700}
+.calc{font-size:17px}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;margin-top:22px}@media(max-width:600px){.two{grid-template-columns:minmax(0,1fr)}}
+.two h3{font-size:19px;margin:0 0 8px}.two .row2{display:grid;grid-template-columns:4em minmax(0,1fr) 3em;gap:8px;align-items:center;margin-bottom:8px}.two .row2 div{height:28px}.two .row2 i{display:block;height:100%;background:var(--line);border-radius:4px}.two .win i{background:var(--good)}.two .win{font-weight:700}
+.two .row2 b{font:500 18px "IBM Plex Mono",monospace;text-align:right}
+.docs{list-style:none;padding:0;margin:0;display:grid;gap:8px}.docs li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;background:var(--surface);border-radius:8px;padding:12px 16px}.docs li:first-child{background:var(--good);color:var(--bg)}.docs small{font-size:14px}.docs b{font:500 22px "IBM Plex Mono",monospace}
+</style>
+</head>
+<body>
+<header><div class="in">
+  <h1>什麼是內積？替你的口味配飲料</h1>
+  <p>用三個數字說出你的口味：喜歡是正的，討厭是負的。每杯飲料會算出一個「合不合」的分數，這個分數就是<strong>內積（dot product）</strong>。</p>
+  <div class="lab">
+    <ul class="rank" id="rank"></ul>
+    <div><p class="task" id="task"></p><div id="me"></div><p class="msg" id="tm" aria-live="polite"></p><div class="row"><button id="nt">換一個任務</button><button id="rs">重來</button></div></div>
+  </div>
+</div></header>
+
+<section><div class="in">
+  <h2>分數怎麼來的？配對、相乘、加起來</h2>
+  <p>點上面任一杯飲料，就能在這裡拆開看。長方形的寬是飲料有多少，高是你有多在意，<strong>格子數就是相乘的結果</strong>。藍格加分，橘格扣分。</p>
+  <div class="lab">
+    <svg class="stage" id="sq" viewBox="0 0 480 190" role="img" aria-label="三個長方形，格子數是每一項相乘的結果"></svg>
+    <div><p class="num" id="sn"></p><p class="calc" id="sc"></p></div>
+  </div>
+  <p style="margin-top:20px">這跟收據的「杯數 × 單價，再加總」是同一個動作。矩陣相乘的每一格，就是這樣的一次內積。</p>
+</div></section>
+
+<section><div class="in">
+  <h2>畫成箭頭，內積就是「有多順著同一個方向」</h2>
+  <p>標著「你」的箭頭不動，拖曳另一支綠色箭頭繞一圈看看。在藍色那一側，分數是正的；跨過中間那條線，就變成負的。</p>
+  <div class="lab">
+    <svg class="stage" id="ar" viewBox="0 0 480 400" role="group" aria-label="兩支箭頭，其中一支可以拖曳"></svg>
+    <div><p class="num" id="an"></p><p class="msg" id="am" aria-live="polite"></p><p class="calc" id="ac"></p>
+    <div class="row"><button data-v="4.5,1.5">同方向</button><button data-v="-1,3">垂直</button><button data-v="-3,-1">反方向</button></div></div>
+  </div>
+</div></section>
+
+<section><div class="in">
+  <h2>陷阱：數字大的會占便宜</h2>
+  <p>你的口味是 (甜 3, 奶 1)。<strong>輕奶茶</strong>是 (1.5, 0.5)，甜奶比例跟你一模一樣；<strong>糖水</strong>只有甜，完全沒有奶。先猜誰比較適合你，再把糖水越調越甜。</p>
+  <div class="lab">
+    <svg class="stage" id="tr" viewBox="0 0 480 220" role="img" aria-label="你、輕奶茶與糖水的箭頭"></svg>
+    <div><label>糖水的甜度 <input type="range" id="sg" min="1" max="6" step="0.5" value="1"></label><p class="calc" id="tc"></p></div>
+  </div>
+  <div class="two" id="two"></div>
+  <p class="msg" id="tx" style="margin-top:16px" aria-live="polite"></p>
+  <p><strong>Cosine similarity</strong> 就是把內積再除以兩支箭頭的長度，讓大家站在同樣的長度上，只比方向。1 是完全同方向，0 是垂直，−1 是完全相反。</p>
+</div></section>
+
+<section><div class="in">
+  <h2>AI 找資料，也是在算這個分數</h2>
+  <p>把飲料換成文件，把口味換成你的問題，就是 RAG 的檢索。點一個問題，看哪份文件排第一。</p>
+  <div class="row" id="qs"></div>
+  <p class="calc" id="qv"></p>
+  <ul class="docs" id="docs"></ul>
+  <p class="note" style="margin-top:12px">三個數字分別代表（退貨, 運送, 付款），是示範用的。真正的 embedding 有上千個數字，而且由模型自己產生。</p>
+</div></section>
+
+<section><div class="in">
+  <h2>換你試試看</h2>
+  <div id="quiz"></div>
+  <h2 style="margin-top:32px">帶走的三件事</h2>
+  <ol class="three"><li>內積就是配對、相乘、加起來，最後得到一個數字。</li><li>正的是方向接近，0 是垂直，負的是方向相反。</li><li>內積會受數字大小影響；只想比方向，就用 cosine similarity。</li></ol>
+  <p>下一步：<a href="viz.html">同時拖曳兩支箭頭，看內積與 cosine 的完整算式</a></p>
+</div></section>
+
+<script>
+{
+const $=i=>document.getElementById(i),clamp=(n,a,b)=>Math.max(a,Math.min(b,n)),K=['x','y','z'],V=['var(--a)','var(--b)','var(--c)'];
+const dot=(a,b)=>a.reduce((s,n,i)=>s+n*b[i],0),len=a=>Math.hypot(...a),r2=n=>+n.toFixed(2)||0,par=n=>n<0?`(${n})`:n;
+function line(x1,y1,x2,y2,c,w=5){
+  const a=Math.atan2(y2-y1,x2-x1),L=Math.hypot(x2-x1,y2-y1); if(L<2)return '';
+  const h=Math.min(17,L),p=d=>`${x2-h*Math.cos(a+d)} ${y2-h*Math.sin(a+d)}`;
+  return `<path d="M${x1} ${y1}L${x2-h*.7*Math.cos(a)} ${y2-h*.7*Math.sin(a)}" stroke="${c}" stroke-width="${w}" stroke-linecap="round"/><path d="M${x2} ${y2}L${p(.45)}L${p(-.45)}z" fill="${c}"/>`;
+}
+const knob=(c,r=11)=>`<circle r="30" fill="transparent"/><circle class="ring" r="${r}" fill="var(--surface)" stroke="${c}" stroke-width="5"/>`;
+// 每個場景：back 只畫一次，front 重畫，handle 保持同一個元素，拖曳才不會中斷
+function scene(id,back,handle,label,onMove,onKey){
+  const s=$(id); s.innerHTML=back+'<g class="f"></g>'+(handle?`<g class="h" tabindex="0" role="button" aria-label="${label}">${handle}</g>`:'');
+  const h=s.querySelector('.h'); let on=false;
+  if(h){
+    const pt=e=>{const p=new DOMPoint(e.clientX,e.clientY).matrixTransform(s.getScreenCTM().inverse());onMove(p.x,p.y)};
+    h.addEventListener('pointerdown',e=>{on=true;h.setPointerCapture(e.pointerId)});
+    h.addEventListener('pointermove',e=>on&&pt(e));
+    for(const t of['pointerup','pointercancel'])h.addEventListener(t,()=>on=false);
+    h.addEventListener('touchstart',e=>e.preventDefault(),{passive:false});
+    h.addEventListener('keydown',e=>{const k={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,1],ArrowDown:[0,-1]}[e.key];if(k){e.preventDefault();onKey(...k)}});
+  }
+  return {f:s.querySelector('.f'),at:(x,y)=>h.setAttribute('transform',`translate(${x} ${y})`)};
+}
+
+
+/* 1 配飲料 */
+const F=['甜','奶味','茶味'],D=[['珍珠奶茶',[3,3,1],'#d3a679'],['鮮奶茶',[1,2,2],'#dcb98f'],['拿鐵',[0,3,0],'#a8774a'],['冬瓜茶',[3,0,0],'#8a4b22'],['無糖綠茶',[0,0,3],'#a9c46c']];
+const cup=c=>`<svg viewBox="-17 -34 34 52" aria-hidden="true"><path d="M4-16l5-15" stroke="#c44d17" stroke-width="4" stroke-linecap="round"/><path d="M-13-15h26l-4 30h-18z" fill="${c}" stroke="var(--ink)" stroke-width="2" stroke-linejoin="round"/><path d="M-15-15h30" stroke="var(--ink)" stroke-width="4" stroke-linecap="round"/></svg>`;
+const feel=n=>['超討厭','討厭','有點討厭','無所謂','有點喜歡','喜歡','超喜歡'][n+3],me0=[2,1,-1];
+const T=[['任務：讓無糖綠茶變成第一名',s=>s.every((n,i)=>i===4||n<s[4])],['任務：讓拿鐵變成第一名',s=>s.every((n,i)=>i===2||n<s[2])],['任務：讓珍珠奶茶變成最後一名',s=>s.every((n,i)=>i===0||n>s[0])]];
+let me=[...me0],pick=0,task=0;
+$('me').innerHTML=F.map((f,i)=>`<label class="sl"><span><span class="${K[i]}">${f}</span><input type="range" id="m${i}" min="-3" max="3" step="1" value="${me[i]}"></span><output id="mo${i}"></output></label>`).join('');
+$('rank').innerHTML=D.map(()=>'<li><button></button></li>').join('');
+function draw(){
+  me=[0,1,2].map(i=>+$('m'+i).value);me.forEach((n,i)=>$('mo'+i).value=`${n}　${feel(n)}`);
+  const s=D.map(d=>dot(me,d[1])),o=D.map((_,i)=>i).sort((a,b)=>s[b]-s[a]||a-b),z=50,u=(100-z)/21;
+  [...$('rank').querySelectorAll('button')].forEach((b,k)=>{const i=o[k],n=s[i],w=Math.min(Math.abs(n)*u,n<0?z:100);b.dataset.i=i;b.setAttribute('aria-pressed',i===pick);
+    b.innerHTML=`${cup(D[i][2])}<span>${D[i][0]}</span><span class="bar"><i style="left:${n<0?z-w:z}%;width:${w}%;background:${n<0?'var(--b)':'var(--a)'}"></i></span><span class="s">${n}</span>`});
+  $('task').textContent=T[task][0];
+  $('tm').innerHTML=T[task][1](s)?'<span class="ok">成功！</span>'+(task===2?'它有的，剛好都是你討厭的，所以一直扣分。':'你在意的項目剛好是它有的，分數就高。')+'換個任務再玩一次。':me.every(n=>!n)?'你什麼都無所謂，所以每杯都是 0 分。':`目前第一名是${D[o[0]][0]}，${s[o[0]]} 分。`;
+  squares();
+}
+$('me').oninput=draw;
+$('rank').onclick=e=>{const b=e.target.closest('button');if(b){pick=+b.dataset.i;draw()}};
+$('nt').onclick=()=>{task=(task+1)%T.length;draw()};
+$('rs').onclick=()=>{me0.forEach((n,i)=>$('m'+i).value=n);draw()};
+
+/* 2 數格子 */
+function squares(){
+  const d=D[pick][1],u=34;let s='';
+  d.forEach((w,i)=>{const h=Math.abs(me[i]),x0=160*i+80-w*u/2,y0=136-h*u,c=me[i]<0?'var(--b)':'var(--a)';
+    for(let a=0;a<w;a++)for(let b=0;b<h;b++)s+=`<rect x="${x0+a*u+1}" y="${y0+b*u+1}" width="${u-2}" height="${u-2}" rx="4" fill="${c}"/>`;
+    if(!w||!h)s+=`<text x="${160*i+80}" y="110" text-anchor="middle">沒有格子</text>`;
+    s+=`<text x="${160*i+80}" y="168" text-anchor="middle" style="fill:${V[i]}">${F[i]} ${w} × ${par(me[i])}</text>`});
+  $('sq').innerHTML=s;
+  $('sn').textContent=`${D[pick][0]}：${dot(me,d)}`;$('sn').style.fontSize='30px';
+  $('sc').innerHTML=`你 (${me.join(', ')})<br>飲料 (${d.join(', ')})<br>`+d.map((w,i)=>`<span class="${K[i]}">${par(me[i])}×${w}</span>`).join(' + ')+`<br>= ${d.map((w,i)=>par(me[i]*w||0)).join(' + ')} = <span class="ok">${dot(me,d)}</span>`;
+}
+draw();
+
+/* 3 箭頭 */
+{
+const A=[3,1],u=42,X=x=>240+x*u,Y=y=>200-y*u,deg=-Math.atan2(1,3)*180/Math.PI;let b=[2,3];
+const S=scene('ar',`<g transform="translate(240 200) rotate(${deg})"><rect x="0" y="-500" width="500" height="1000" fill="var(--a)" opacity=".16"/><rect x="-500" y="-500" width="500" height="1000" fill="var(--b)" opacity=".16"/><path d="M0-500V500" stroke="var(--ink)" stroke-width="2" stroke-dasharray="4 8"/></g><text x="462" y="385" text-anchor="end" style="fill:var(--a)">正分</text><text x="18" y="30" style="fill:var(--b)">負分</text>`,knob('var(--good)'),'箭頭終點，拖曳或用方向鍵移動',
+  (x,y)=>set((x-240)/u,(200-y)/u),(x,y)=>set(b[0]+x*.5,b[1]+y*.5));
+function set(x,y){b=[clamp(Math.round(x*2)/2,-5,5),clamp(Math.round(y*2)/2,-4,4)];d()}
+function d(){
+  const n=dot(A,b),t=n/10,px=X(A[0]*t),py=Y(A[1]*t);
+  S.f.innerHTML=`<path d="M${X(b[0])} ${Y(b[1])}L${px} ${py}" stroke="var(--muted)" stroke-width="3" stroke-dasharray="3 7"/><path d="M240 200L${px} ${py}" stroke="${n<0?'var(--b)':'var(--a)'}" stroke-width="16" stroke-linecap="round" opacity=".5"/>`+line(240,200,X(3),Y(1),'var(--ink)')+line(240,200,X(b[0]),Y(b[1]),'var(--good)')+`<text x="${X(3)+10}" y="${Y(1)+22}">你</text>`;
+  S.at(X(b[0]),Y(b[1]));
+  const L=len(b),c=L?n/(L*len(A)):0;
+  $('an').textContent=`內積 ${r2(n)}`;
+  $('am').textContent=!L?'沒有長度的箭頭，跟誰的內積都是 0。':n===0?'剛好垂直，互不相干，分數是 0。':c>.999?'完全同方向，這個長度能拿到的最高分。':n>0?'大致同方向，所以是正分。粗線是它投在你身上的影子，影子越長分數越高。':c<-.999?'完全相反，這個長度能拿到的最低分。':'走到另一側了，影子朝反方向，所以是負分。';
+  $('ac').innerHTML=`<span class="x">3×${par(b[0])}</span> + <span class="y">1×${par(b[1])}</span> = ${r2(n)}`;
+}
+for(const e of document.querySelectorAll('[data-v]'))e.onclick=()=>set(...e.dataset.v.split(',').map(Number));
+d();
+}
+
+/* 4 長度陷阱 */
+{
+const Q=[3,1],M=[1.5,.5],u=62,X=x=>40+x*u,Y=y=>170-y*u,cos=(a,b)=>dot(a,b)/len(a)/len(b);
+const d=()=>{
+  const W=[+$('sg').value,0],dm=dot(Q,M),dw=dot(Q,W),cm=cos(Q,M),cw=cos(Q,W);
+  $('tr').innerHTML=line(40,170,X(W[0]),170,'var(--b)',7)+line(40,170,X(3),Y(1),'var(--ink)',4)+line(40,170,X(1.5),Y(.5),'var(--good)',8)+`<text x="${X(3)+10}" y="${Y(1)+2}">你</text><text x="${X(1.5)-20}" y="${Y(.5)-20}" text-anchor="middle" style="fill:var(--good)">輕奶茶</text><text x="${Math.max(X(W[0])-20,110)}" y="202" text-anchor="middle" style="fill:var(--b)">糖水</text>`;
+  $('tc').innerHTML=`輕奶茶：3×1.5 + 1×0.5 = ${dm}<br>糖水：3×${W[0]} + 1×0 = ${r2(dw)}`;
+  const box=(t,a,b,m,f)=>`<div><h3>${t}</h3>${[['輕奶茶',a],['糖水',b]].map((r,i)=>`<div class="row2 ${(i?b>a:a>b)?'win':''}"><span>${r[0]}</span><div><i style="width:${r[1]/m*100}%"></i></div><b>${f(r[1])}</b></div>`).join('')}</div>`;
+  $('two').innerHTML=box('用內積比',dm,dw,18,r2)+box('用 cosine 比',cm,cw,1,n=>n.toFixed(2));
+  $('tx').textContent=dw>dm?'內積選了糖水，只因為它的數字大。甜度再怎麼加，它都沒有奶味；cosine 的分數動也不動，還是選輕奶茶。':'現在兩種比法都選輕奶茶。把糖水調甜一點，看哪一邊會變。';
+};
+$('sg').oninput=d;d();
+}
+
+/* 5 找文件 */
+{
+const q=[['買錯了可以退嗎？',[.9,.1,.3]],['包裹什麼時候到？',[.1,1,.1]],['可以分期付款嗎？',[.1,0,1]]],X=[['七天內退貨說明',[.95,.2,.25]],['物流與到貨時間',[.15,.97,.1]],['信用卡與分期方式',[.15,.05,.99]]];let k=0;
+$('qs').innerHTML=q.map((a,i)=>`<button data-i="${i}">${a[0]}</button>`).join('');
+const d=()=>{[...$('qs').children].forEach((b,i)=>b.setAttribute('aria-pressed',i===k));$('qv').textContent=`問題的向量 (${q[k][1].join(', ')})`;
+  $('docs').innerHTML=X.map(x=>({x,s:dot(q[k][1],x[1])})).sort((a,b)=>b.s-a.s).map(({x,s})=>`<li><span>${x[0]}<br><small class="num" style="font-size:14px;font-weight:400">${q[k][1].map((n,i)=>`${n}×${x[1][i]}`).join(' + ')}</small></span><b>${s.toFixed(2)}</b></li>`).join('')};
+$('qs').onclick=e=>{const b=e.target.closest('button');if(b){k=+b.dataset.i;d()}};d();
+}
+
+/* 小測驗 */
+{
+const Q=[['(2, 1) 和 (3, 4) 的內積是多少？',['10','(6, 4)','14'],0,'2×3 + 1×4 = 10。答案是一個數字，不是一個向量。'],
+['你超討厭甜（−3），飲料很甜（3）。這一項會怎樣？',['加 9 分','扣 9 分','不影響'],1,'−3 × 3 = −9，所以扣分。'],
+['一杯飲料的數字全部變成 2 倍，cosine 會怎樣？',['變 2 倍','不變','變一半'],1,'箭頭變長了，但方向沒變。變 2 倍的是內積。']];
+$('quiz').innerHTML=Q.map((q,i)=>`<div class="q"><p><strong>${q[0]}</strong></p><div class="row">${q[1].map((o,j)=>`<button data-i="${i}" data-j="${j}" aria-pressed="false">${o}</button>`).join('')}</div><p aria-live="polite" id="a${i}"></p></div>`).join('');
+$('quiz').onclick=e=>{const b=e.target.closest('button');if(!b)return;const {i,j}=b.dataset,q=Q[i];for(const o of b.parentNode.children)o.setAttribute('aria-pressed',o===b);
+  $('a'+i).innerHTML=+j===q[2]?`<span class="ok">答對了。</span>${q[3]}`:'再想一下，可以回上面的圖動手試試看。'};
+}
+}
+</script>
+</body>
+</html>

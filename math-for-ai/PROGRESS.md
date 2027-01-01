@@ -8,9 +8,9 @@
 - 目前主題：向量、內積、Norm、Cosine Similarity
 - 最後更新：2027-01-01
 - 上次完成：看過「什麼是向量」與「為什麼要寫成矩陣」，學習者自述大概了解；正確回答房價矩陣新增一個條件時，左邊的表多一行、權重多一列。尚未確認任何一週通過驗收。
-- 下一步：學內積與 cosine similarity。先手算使用者口味 (3, 1) 與兩杯飲料 (2, 0)、(0, 2) 的內積並比較哪杯較合口味，再操作 [內積與 cosine](lessons/01-vectors/viz.html)。
+- 下一步：操作 [什麼是內積](lessons/01-vectors/dot-product.html) 並完成頁尾三題；手算 (3, 1) 與 (6, 0) 的內積，說明為什麼分數高不代表更適合。之後看 [內積與 cosine 算式](lessons/01-vectors/viz.html)。
 - 待處理：補上第一課的 NumPy exercise.ipynb；先給 TODO、提示與測試，不直接代替學習者完成。
-- 卡住的問題：學習者表示「什麼是向量」大概理解了；但一直覺得向量、矩陣像把不相干的東西湊在一起，也不懂聯立方程式為何要寫成矩陣。已用 [為什麼要寫成矩陣](lessons/02-matrix/why-matrix.html) 回應，聯立方程式部分已能延伸作答；但對「圖片也叫矩陣」仍不解，已在該頁補上打散、模糊與 RGB 示範，待確認。
+- 卡住的問題：原本不解為何聯立方程式、圖片都叫矩陣；學習者現已能用自己的話說明「矩陣是省略標籤的數字表，相乘是乘完再加的簡寫，不用矩陣也算得出來」。目前沒有新的卡點。
 - 課程順序：[STUDY_PLAN.md](STUDY_PLAN.md)
 
 ## 24 週學習清單
@@ -60,7 +60,7 @@
 
 | 主題 | 現有教材 | 學習狀態 |
 |---|---|---|
-| W01 向量 | [入門](lessons/01-vectors/what-is-a-vector.html)、[viz](lessons/01-vectors/viz.html)，exercise 待製作 | 未確認 |
+| W01 向量 | [向量入門](lessons/01-vectors/what-is-a-vector.html)、[內積入門](lessons/01-vectors/dot-product.html)、[viz](lessons/01-vectors/viz.html)，exercise 待製作 | 未確認 |
 | W02 矩陣（部分線性變換） | [入門](lessons/02-matrix/why-matrix.html)、[viz](lessons/02-matrix/viz.html)，exercise 待製作 | 未確認 |
 | W06 梯度下降 | [viz](lessons/08-gradient-descent/viz.html)、[exercise](lessons/08-gradient-descent/exercise.ipynb) | 未確認 |
 | W09 線性回歸 | [viz](lessons/09-linear-regression/viz.html)、[exercise](lessons/09-linear-regression/exercise.ipynb) | 未確認 |
@@ -89,6 +89,7 @@
 - 2026-12-31：建立 24 週學習計畫與續學紀錄；將重複的學習路線和教學規則合併至 STUDY_PLAN.md。學習者尚未確認完成 W01。
 - 2026-12-31：新增 W01 入門互動頁「什麼是向量」；依學習者偏好，教材改以生活化畫面與操作先行。
 - 2026-12-31：新增 W02 入門互動頁「為什麼要寫成矩陣」（飲料收據、房價、成績配分、像素圖片）。
+- 2027-01-01：新增 W01 互動頁「什麼是內積」（口味配飲料、數格子、箭頭正負、cosine、文件檢索）。
 
 ### 每次可以交給 AI 或 Codex 的續學指令
 
