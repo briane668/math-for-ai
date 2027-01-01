@@ -56,6 +56,8 @@ a{color:var(--a)}
 .houses figcaption b{display:block;font:500 18px "IBM Plex Mono",monospace}
 .pix{display:grid;grid-template-columns:repeat(8,1fr);aspect-ratio:1;border-radius:8px;overflow:hidden;touch-action:none;max-width:480px;user-select:none;-webkit-user-select:none}
 .pix button{all:unset;box-sizing:border-box;cursor:pointer;display:grid;place-items:center;font:500 clamp(12px,3.4vw,17px) "IBM Plex Mono",monospace}.pix button:focus-visible{outline:3px solid var(--a);outline-offset:-3px}
+h3{font-size:21px;margin:36px 0 0}
+.swatch{min-height:180px;border-radius:12px;display:grid;place-items:center;font:500 clamp(20px,5vw,30px) "IBM Plex Mono",monospace}
 .cap{font-size:15px;color:var(--muted);margin:10px 0 0}
 </style>
 </head>
@@ -99,11 +101,17 @@ a{color:var(--a)}
 
 <section><div class="in">
   <h2>有時候，矩陣就只是一張表</h2>
-  <p>電腦看到的黑白照片，就是一格一格的亮度：0 是黑，9 是白。點格子可以改亮度，或試試下面的按鈕。</p>
+  <p>電腦看到的黑白照片，就是一格一格的亮度：這裡用 0 代表黑、9 代表白。單看一個數字，確實只是明暗。先按<strong>「打散」</strong>，看看這些數字是不是真的毫無關聯。</p>
   <div class="lab">
     <div class="pix" id="pix" role="group" aria-label="8 乘 8 的圖片，每格是 0 到 9 的亮度"></div>
-    <div><div class="row" id="pb"></div><p class="msg" id="pm" aria-live="polite">這是一張 8 × 8 的圖，也是一個 8 × 8 的矩陣。</p><p>這裡沒有聯立方程式，也沒有未知數。整齊排好的數字表都可以叫矩陣，<strong>重點是每一列、每一行代表什麼</strong>。</p></div>
+    <div><div class="row" id="pb"></div><p class="msg" id="pm" aria-live="polite">這是一張 8 × 8 的圖，也是一個 8 × 8 的矩陣。</p><p>這裡的「矩陣」只是在說<strong>數字排成長方形</strong>，沒有方程式，也沒有藏什麼深意。有意義的是<strong>位置</strong>：第幾列、第幾行，就是照片裡的哪一點。</p></div>
   </div>
+  <h3>那彩色照片的 255 和 3 是什麼？</h3>
+  <div class="lab">
+    <div class="swatch" id="sw"><span id="swt"></span></div>
+    <div id="rgb"></div>
+  </div>
+  <p style="margin-top:16px"><strong>3</strong> 是每個點有紅、綠、藍三個數字；<strong>255</strong> 是每個數字最大能到多少，不是照片的大小。所以一張高 100、寬 200 的彩色照片，形狀是 100 × 200 × 3，可以想成三張一樣大的表疊在一起。</p>
 </div></section>
 
 <section><div class="in">
@@ -192,10 +200,20 @@ $('sb').onclick=e=>{const b=e.target.closest('button');if(b){s=[+b.id[1],+b.id[2
 const base=['00000000','09000090','09900990','09999990','09399390','09999990','00955900','00000000'].map(r=>[...r].map(Number));let P=base.map(r=>[...r]);
 $('pix').innerHTML=base.map((r,i)=>r.map((_,j)=>`<button data-i="${i}" data-j="${j}"></button>`).join('')).join('');
 const d=()=>[...$('pix').children].forEach(b=>{const n=P[b.dataset.i][b.dataset.j],l=8+n*9.8;b.textContent=n;b.style.background=`hsl(30 12% ${l}%)`;b.style.color=n>4?'#18212c':'#e3e8ef';b.setAttribute('aria-label',`第 ${+b.dataset.i+1} 列第 ${+b.dataset.j+1} 行，亮度 ${n}`)});
-const ops=[['反白',()=>P.map(r=>r.map(n=>9-n)),'每一格都變成 9 減原本的數字。'],['左右翻轉',()=>P.map(r=>[...r].reverse()),'每一列的數字順序倒過來。貓臉左右對稱，先點幾格改一下，再翻會比較明顯。'],['調暗一半',()=>P.map(r=>r.map(n=>Math.floor(n/2))),'每一格都乘以 0.5，再捨去小數。整張圖一起變暗。'],['還原',()=>base.map(r=>[...r]),'這是一張 8 × 8 的圖，也是一個 8 × 8 的矩陣。']];
+const shuffle=()=>{const f=P.flat();for(let i=63;i>0;i--){const j=Math.floor(Math.random()*(i+1));[f[i],f[j]]=[f[j],f[i]]}return P.map((_,i)=>f.slice(i*8,i*8+8))};
+const blur=()=>P.map((r,i)=>r.map((_,j)=>{let s=0,n=0;for(let a=i-1;a<=i+1;a++)for(let b=j-1;b<=j+1;b++)if(P[a]?.[b]!==undefined){s+=P[a][b];n++}return Math.round(s/n)}));
+const ops=[['打散',shuffle,'64 個數字一個都沒少，只是換了位置，貓就不見了。所以畫面不只在數字裡，也在「誰排在誰旁邊」。按還原把貓找回來。'],['模糊',blur,'每一格改成自己和周圍鄰居的平均。因為表格記得誰是鄰居，才做得到這件事。'],['反白',()=>P.map(r=>r.map(n=>9-n)),'每一格都變成 9 減原本的數字。'],['左右翻轉',()=>P.map(r=>[...r].reverse()),'每一列的數字順序倒過來。貓臉左右對稱，先點幾格改一下，再翻會比較明顯。'],['調暗一半',()=>P.map(r=>r.map(n=>Math.floor(n/2))),'每一格都乘以 0.5，再捨去小數。整張圖一起變暗。'],['還原',()=>base.map(r=>[...r]),'這是一張 8 × 8 的圖，也是一個 8 × 8 的矩陣。']];
 $('pb').innerHTML=ops.map((o,i)=>`<button data-i="${i}">${o[0]}</button>`).join('');
 $('pb').onclick=e=>{const b=e.target.closest('button');if(b){const o=ops[b.dataset.i];P=o[1]();$('pm').textContent=o[2];d()}};
 $('pix').onclick=e=>{const b=e.target.closest('button');if(b){const {i,j}=b.dataset;P[i][j]=(P[i][j]+3)%10;$('pm').textContent=`第 ${+i+1} 列、第 ${+j+1} 行改成 ${P[i][j]}。改一個數字，就是改一個點。`;d()}};d();
+}
+
+/* 彩色的一點 */
+{
+const N=['紅','綠','藍'],v0=[240,160,75];
+$('rgb').innerHTML=N.map((n,i)=>`<label class="price" style="grid-template-columns:minmax(0,1fr) 3em"><span>${n}<input type="range" id="c${i}" min="0" max="255" value="${v0[i]}"></span><output id="co${i}"></output></label>`).join('')+'<p class="note">照片裡的一個點，就是一個有三個數字的向量。</p>';
+const d=()=>{const v=[0,1,2].map(i=>+$('c'+i).value);v.forEach((n,i)=>$('co'+i).value=n);$('sw').style.background=`rgb(${v})`;$('sw').style.color=v[0]*.3+v[1]*.59+v[2]*.11>130?'#18212c':'#fff';$('swt').textContent=`(${v.join(', ')})`};
+for(const i of[0,1,2])$('c'+i).oninput=d;d();
 }
 
 /* 小測驗 */
